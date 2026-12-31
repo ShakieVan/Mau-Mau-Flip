@@ -2,7 +2,7 @@
 
 ## Stand
 
-Am 04.10.2026 begonnen. Stand 31.12.2026: Beta 1.6.21 (31.12.2026, `ShakieVan/Mau-Mau-Flip-Beta`), letztes Release 1.6.0 (11.10.2026, `ShakieVan/Mau-Mau-Flip`). Godot 4.6.1 mit Compatibility-Renderer. Schwesterprojekt und Vorlage ist Draw2Race (`C:\Users\Shakie\Documents\Programmierung\Draw2Race`).
+Am 04.10.2026 begonnen. Stand 31.12.2026: Beta 1.6.22 (31.12.2026, `ShakieVan/Mau-Mau-Flip-Beta`), letztes Release 1.6.0 (11.10.2026, `ShakieVan/Mau-Mau-Flip`). Godot 4.6.1 mit Compatibility-Renderer. Schwesterprojekt und Vorlage ist Draw2Race (`C:\Users\Shakie\Documents\Programmierung\Draw2Race`).
 
 Wo was steht:
 - **`docs/VERLAUF.md`:** was in welcher Version kam, mit Nutzerbefunden, Einzelentscheidungen im Wortlaut und Gerätetests (stand bis 20.11.2026 hier). **Neue Einträge „Erledigt in Beta …“ kommen dorthin**, nicht hierher. Diese Datei behält nur dauerhafte Entscheidungen, Arbeitsregeln und Offenes.
@@ -117,7 +117,7 @@ Gesammelt aus dem Verlauf, jeweils mit der Version, in der der Punkt zuletzt als
 - **Nie geprüft:** iPhone als Gast (WLAN, online, Lite), Android 10, das In-App-Update auf Android 9 ab 1.6.20, mobile Daten am Gast (keine SIM), Android 16+ mit Spiel-WLAN und gleichzeitig online bzw. nur mit Mobilfunk (S24, nur nach Absprache).
 - **Nicht am Gerät geprüft** (nur automatisch oder per Kontrollbild): Natur-Überraschungen (1.6.12/1.6.15), verlorene Aktionen beim App-Gast (1.6.16), Abwesenden-„…“, Reaktionsknöpfe im großen Modus und UFO (1.6.17), Glücksspiel-Regler (1.6.19), Kontern-Sonderfälle (1.6.13 bis 1.6.16), Lite im Spiel-WLAN und QR-Scanner nach „lost“ (1.6.2).
 - **Nicht gehört:** mehrere Töne nur im Protokoll geprüft (Schnurren, Jubel, Easter Eggs, neuere Reaktionen); Spieltöne nach einem echten Anruf am S24 (1.5.1).
-- **Kleine Fehler (niedrig):** eigene aufsteigende Reaktion startet am S10 teils hinter der Denkblase (1.6.5); `OpponentSeat.add_card` ohne Schutz für das Flugende in einem langen Bild (1.6.17); großer Modus der App: „Du bist dran“ überdeckt die untere Ecke der Ablage (1.2.1); Spiel-WLAN bleibt nach „Lobby schließen“ bzw. Verlassen offen, Dialog „Lobby schließen?“ zählt getrennte Gäste als verbunden (1.4.3); Ladehinweis nachts kurz hell, Gegnerfarben wechseln mit der Platznummer, Dazuholen in Weitergeben/Übung fehlt (1.4.2); HTTP-Fehler- und APK-Hinweisseiten des Gastgebers nur deutsch, Sprachwahl im Browser nicht auf der Startseite (1.2.2).
+- **Kleine Fehler (niedrig):** Einstellungen im Spiel ragen bei Schrift „Sehr groß“ (englisch, S21) rechts aus dem Bild, „Schließen“ ist angeschnitten (1.6.22); eigene aufsteigende Reaktion startet am S10 teils hinter der Denkblase (1.6.5); `OpponentSeat.add_card` ohne Schutz für das Flugende in einem langen Bild (1.6.17); großer Modus der App: „Du bist dran“ überdeckt die untere Ecke der Ablage (1.2.1); Spiel-WLAN bleibt nach „Lobby schließen“ bzw. Verlassen offen, Dialog „Lobby schließen?“ zählt getrennte Gäste als verbunden (1.4.3); Ladehinweis nachts kurz hell, Gegnerfarben wechseln mit der Platznummer, Dazuholen in Weitergeben/Übung fehlt (1.4.2); HTTP-Fehler- und APK-Hinweisseiten des Gastgebers nur deutsch, Sprachwahl im Browser nicht auf der Startseite (1.2.2).
 - Play-Protect-Warnung (Fahrplan nach Release 1.2.0).
 
 ## Empfehlung aus der Recherche

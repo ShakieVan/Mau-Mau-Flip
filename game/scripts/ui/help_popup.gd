@@ -2,9 +2,12 @@ class_name HelpPopup
 extends Control
 # Kartenhilfe (AGENTS.md Nr. 18: Karte halten, nach unten auf „?“ ziehen): Großansicht der Karte links, rechts Titel in
 # Fraunces und kurzer Hilfetext (BBCode, z. B. [b]…[/b]) in Bricolage, passend zu den aktiven Hausregeln (Text liefert
-# RulesText, Modul A). Schließen per Knopf oder Tipp neben die Karte.
+# RulesText, Modul A). Schließen per Knopf oder Tipp neben die Karte. Langer Text (viele Hausregeln, große Schrift) blättert per
+# Wischen; Titel und Knopf bleiben stehen, das Fenster bleibt im Bild (1.6.22).
 
 signal closed
+
+const EDGE := 16.0               # Mindestabstand des Fensters zum Bildrand
 
 var _dim: ColorRect
 var _panel: PanelContainer
@@ -13,6 +16,7 @@ var _card: CardView
 var _title: Label
 var _kicker: Label
 var _body: RichTextLabel
+var _scroll: ScrollContainer
 var _col: VBoxContainer
 var _close_btn: PillButton
 var night := false
@@ -54,7 +58,7 @@ func _init() -> void:
 	_body.bbcode_enabled = true
 	_body.fit_content = true         # Höhe aus dem Text (Breite fest: 640 px)
 	_body.scroll_active = false
-	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_body.custom_minimum_size = Vector2(640, 0)
 	_body.add_theme_font_override("normal_font", UiFonts.text(500, 100.0))
@@ -64,10 +68,11 @@ func _init() -> void:
 		_body.add_theme_font_size_override(k, 24)
 	_body.add_theme_color_override("default_color", UiPalette.INK)
 	_body.add_theme_constant_override("line_separation", 7)
-	col.add_child(_body)
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(spacer)
+	_scroll = ScreenKit.scroller()
+	_scroll.name = "Inhalt"
+	_scroll.add_child(_body)
+	col.add_child(_scroll)
+	_body.minimum_size_changed.connect(_on_body_resized, CONNECT_DEFERRED)
 	var close_btn := PillButton.new()
 	close_btn.text = "Verstanden"
 	close_btn.icon_name = "haken"
@@ -122,7 +127,7 @@ func show_help(face: String, title: String, body: String, kicker := "Kartenhilfe
 	_kicker.text = I18n.t(kicker).to_upper()
 	_body.text = body
 	visible = true
-	_panel.reset_size()
+	_scroll.scroll_vertical = 0
 	_center_panel()
 	modulate.a = 0.0
 	_panel.scale = Vector2.ONE * 0.94
@@ -138,7 +143,21 @@ func close() -> void:
 	closed.emit()
 
 
+# Höhe des Textfelds: so hoch wie der Text, höchstens so viel, wie neben Titel und Knopf ins Bild passt (dann Bildlauf)
+func _fit_text() -> void:
+	_body.size.x = maxf(_body.size.x, _body.custom_minimum_size.x)
+	_scroll.custom_minimum_size.y = 0.0
+	var rest := _panel.get_theme_stylebox("panel").get_minimum_size().y + _col.get_combined_minimum_size().y
+	_scroll.custom_minimum_size.y = clampf(float(_body.get_content_height()), 60.0, maxf(60.0, size.y - 2.0 * EDGE - rest))
+
+
+func _on_body_resized() -> void:
+	if visible:
+		_center_panel()
+
+
 func _center_panel() -> void:
+	_fit_text()
 	var ps := _panel.get_combined_minimum_size()
 	_panel.size = ps
 	_panel.position = (size - ps) * 0.5
