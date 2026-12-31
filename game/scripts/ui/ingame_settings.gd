@@ -9,6 +9,7 @@ extends Control
 signal closed
 
 var _card: PanelContainer
+var _scroll: ScrollContainer
 var night := false
 
 
@@ -50,9 +51,11 @@ func _build(tempo: bool) -> void:
 	head.add_child(close_btn)
 	var scroll := ScreenKit.scroller()
 	scroll.name = "Inhalt"
+	_scroll = scroll
 	v.add_child(scroll)
-	var cols := ScreenKit.hbox(30)
-	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cols := ScreenKit.FitColumns.new()   # große Schrift: Spalten untereinander, sonst ragt das Fenster aus dem Bild
+	cols.name = "Spalten"
+	cols.outer = 2.0 * 90.0 + 2.0 * 26.0 + 24.0
 	scroll.add_child(cols)
 	var left := ScreenKit.vbox(16)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -69,6 +72,18 @@ func _build(tempo: bool) -> void:
 	SettingsScreen.personal(cols, section, tempo)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
+
+
+
+# Schriftgröße umgestellt (UiFonts.rescale_tree): Zeilen wachsen, Spalten rutschen evtl. untereinander – die Schriftauswahl bleibt im Blick
+func on_font_scale() -> void:
+	for i in 3:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	var pick := find_child("Schrift", true, false) as Control
+	if pick != null:
+		_scroll.ensure_control_visible(pick)
 
 
 func _draw() -> void:

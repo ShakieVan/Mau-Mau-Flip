@@ -374,6 +374,42 @@ class TouchScroll:
 					_adopt(c)
 
 
+# Spalten nebeneinander, solange ihre Mindestbreiten ins Bild passen, sonst untereinander (große Schrift, lange Sprache; 1.6.23).
+# outer = Breite, die Ränder, Karte und Bildlaufleiste vom Bild abziehen.
+class FitColumns:
+	extends BoxContainer
+	var outer := 0.0
+	var gap := 30
+	var gap_min := 12                # so eng dürfen die Spalten stehen, bevor sie untereinander rutschen
+	var gap_stacked := 22
+
+	func _init() -> void:
+		vertical = false
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		minimum_size_changed.connect(_fit)
+
+	func _ready() -> void:
+		get_viewport().size_changed.connect(_fit)
+		_fit()
+
+	func _fit() -> void:
+		if not is_inside_tree():
+			return
+		var need := 0.0
+		var n := 0
+		for c in get_children():
+			if c is Control and (c as Control).visible:
+				need += (c as Control).get_combined_minimum_size().x
+				n += 1
+		var room := (get_viewport_rect().size.x - outer - need) / maxi(n - 1, 1)
+		var stack := n > 1 and room < gap_min
+		var sep := gap_stacked if stack else clampi(floori(room), gap_min, gap)
+		if get_theme_constant("separation") != sep:
+			add_theme_constant_override("separation", sep)
+		if stack != vertical:
+			vertical = stack
+
+
 class AvatarDot:
 	extends Control
 	var seat := 0

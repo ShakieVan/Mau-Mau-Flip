@@ -150,6 +150,7 @@ static func personal(parent: Control, section: Callable, tempo := true) -> void:
 	var toene_val := str(UiApp.setting("toene", "normal"))
 	var toene := ScreenKit.choice(levels, toene_val if AppSettings.TOENE.has(toene_val) else "normal", _on_toene, UiFonts.size("text"))
 	toene.name = "Toene"
+	toene.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sound.add_child(ScreenKit.row("Spieltöne", toene, 190.0, "Karte, Ziehen, Mischen, Flip, Sieg"))
 	# Dran-Ton allein abschaltbar (Beta 1.6.15, Nutzerwunsch 23.10.2026); die übrigen Spieltöne bleiben, Lautstärke wie Spieltöne
 	sound.add_child(ScreenKit.switch_row("Bei deinem Zug: Ton", "Kurzer Klang, wenn du dran bist. Aus: nur dieser Klang schweigt, die übrigen Spieltöne bleiben.",
