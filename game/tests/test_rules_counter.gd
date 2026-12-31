@@ -37,6 +37,7 @@ func _initialize() -> void:
 	_c_two_waiting()
 	_c_swap()
 	_c_flip_surprise()
+	_c_one_lap()
 	_c_gamble()
 	_c_discard()
 	_c_bluff()
@@ -432,13 +433,13 @@ func _c_two_waiting() -> void:
 	ev = play(g, 3, "hell_rot_plus1", "einer: Dani kontert Anna")
 	check((g.hands[0] as Array).size() == 1 and int(g.place[1]) == 1 and int(g.place[0]) == 0 and g.current == 2 and g.counter_wait.is_empty(),
 		"Anna gekontert, Ben fertig, Cleo dran (%s)" % str(names(ev)))
-	# … mit penalty_turn = play: Anna ist dran, Ben wartet weiter
+	# … mit penalty_turn = play: Anna ist dran. Seit Bens letzter Karte waren Cleo und Dani dran, Anna hat gezogen: Bens Konter-Runde ist um
 	g = make({"hands": hands, "top": "hell_rot_5", "draw": ["hell_gruen_9"]}, {"round_end": "last", "penalty_turn": "play"}, 4)
 	play(g, 0, "hell_rot_7", "play: Anna")
 	play(g, 1, "hell_rot_8", "play: Ben")
 	play(g, 2, "hell_rot_9", "play: Cleo")
 	play(g, 3, "hell_rot_plus1", "play: Dani kontert Anna")
-	check(g.current == 0 and g.counter_wait == [1], "play: Anna dran, Ben wartet weiter")
+	check(g.current == 0 and g.counter_wait.is_empty() and int(g.place[1]) == 1, "play: Anna dran, Ben fertig (Beta 1.6.21)")
 	# Bis zum Letzten mit nur noch zwei Spielern: Ben legt nach Anna seine letzte Karte, Anna wird fertig → Runde vorbei
 	g = make({"hands": [["hell_rot_7"], ["hell_rot_8"], []], "top": "hell_rot_5", "finished": [2]}, {"round_end": "last"}, 3)
 	play(g, 0, "hell_rot_7", "Rest: Anna")
@@ -500,7 +501,7 @@ func _c_swap() -> void:
 	ev = play(g, 1, "hell_rot_aussetzen", "gegen Aussetzen: Ben setzt Cleo aus")
 	check(bool(find(ev, "finish", 2).get("survived", false)) and g.phase() == "round_over", "gegen Aussetzen: Cleo übersprungen und fertig")
 	# Zu viert, Cleo tauscht (Uhrzeigersinn): Ben bekommt Annas leere Hand, ohne dran zu sein. Der Zug kommt erst noch bei ihm an
-	# (dann geht er weiter), fertig ist er erst beim nächsten Ankommen; „frisch“ steht dazwischen im Spielstand.
+	# (dann geht er weiter), fertig ist er nach drei Zügen anderer (Beta 1.6.21); „frisch“ steht dazwischen im Spielstand.
 	g = make({"hands": [["hell_rot_7"], ["hell_rot_8", "hell_blau_1"], ["hell_rot_tausch", "hell_gelb_1"], ["hell_gelb_2", "hell_gelb_3"]],
 		"top": "hell_rot_5", "draw": ["hell_gruen_9", "hell_gruen_8", "hell_gruen_7", "hell_gruen_6", "hell_gruen_5", "hell_gruen_4", "hell_gruen_3"]},
 		sw, 4)
@@ -519,11 +520,9 @@ func _c_swap() -> void:
 	act(h, 3, {"a": "draw"}, "vier: Dani zieht")
 	act(h, 0, {"a": "draw"}, "vier: Anna zieht")
 	check(h.current == 2 and h.counter_wait == [1] and h.counter_fresh.is_empty(), "vier: erstes Ankommen bei Ben – er wartet weiter, Cleo dran")
-	act(h, 2, {"a": "draw"}, "vier: Cleo zieht")
-	act(h, 3, {"a": "draw"}, "vier: Dani zieht wieder")
-	ev = act(h, 0, {"a": "draw"}, "vier: Anna zieht wieder")
+	ev = act(h, 2, {"a": "draw"}, "vier: Cleo zieht")
 	check(bool(find(ev, "finish", 1).get("survived", false)) and h.phase() == "round_over" and int(h.result.ranking[0]) == 1,
-		"vier: keiner kontert, Ben fertig beim zweiten Ankommen (%s)" % str(names(ev)))
+		"vier: keiner kontert, Ben fertig, ehe Dani ein zweites Mal dran wäre (%s)" % str(names(ev)))
 	# Dazuholen vor Ben verschiebt auch „frisch“
 	g = MauGame.from_dict(JSON.parse_string(text))
 	g.set_host(3)
@@ -624,6 +623,77 @@ func _c_flip_surprise() -> void:
 	check(g.side == 0 and g.counter_wait == [0] and g.current == 1 and (g.hands[1] as Array).size() == 1, "ignore: kein Flip, Anna wartet")
 
 
+# Nutzerbefund 31.12.2026 (Beta 1.6.21): „Wenn jemand seine letzte Karte legt und jemand anderes flipt in der Runde, ist der Spieler auch erst
+# eine Runde später fertig.“ Ursache: Flip-Überraschung mit Richtungswechsel (oder Kartentausch) kurz vor dem Wartenden.
+func _c_one_lap() -> void:
+	var fam: Dictionary = (RuleConfig.PRESETS["familie"] as Dictionary).duplicate()
+	var backs := ["dunkel_pink_3", "dunkel_wuenscher", "dunkel_pink_plus5", "dunkel_pink_alle_aussetzen", "dunkel_pink_richtungswechsel",
+		"dunkel_farbjagd", "dunkel_pink_flip", "dunkel_pink_tausch", "dunkel_gluecksspiel", "dunkel_pink_ablegen", "dunkel_ablegen_joker"]
+	# Jeder flipt einmal (auch der Leger selbst mit der letzten Karte), oben liegt jede Kartenart: Vom Leerwerden bis
+	# „fertig“ geht der Zug höchstens so oft weiter wie ohne Flip (n − 1 Züge anderer; derselbe direkt noch einmal zählt einmal).
+	for n in [2, 3, 4, 5]:
+		for flipper in n:
+			for back in backs:
+				var hands: Array = []
+				for s in n:
+					hands.append(["hell_rot_7"] if s == 0 else ["hell_blau_%d" % s, "hell_gelb_%d" % s, "hell_gruen_%d" % s])
+				if flipper == 0:
+					hands[0] = ["hell_rot_flip/" + back]
+				else:
+					hands[flipper].append("hell_rot_flip/" + back)
+				var g := make({"hands": hands, "top": "hell_rot_5"}, fam, n)
+				var visits := {}
+				var waited := {}
+				var steps := 0
+				while g.state in MauGame.PLAY_PHASES and g.finished.is_empty() and steps < 60:
+					steps += 1
+					var c := g.current
+					var a := {"a": "draw"}
+					match g.state:
+						"color":
+							a = {"a": "color", "color": "pink"}
+						"drawn":
+							a = {"a": "keep"}
+						"discard_pick":
+							a = {"a": "discard_pick", "cards": [], "color": "pink"}
+						"gamble":
+							a = {"a": "press"} if str(g.gamble.need) == "press" else ({"a": "stop"} if int(g.gamble.last) == 0 else {"a": "stake", "card": g.hands[c][0]})
+						_:
+							if c == 0 and steps == 1:
+								a = {"a": "play", "card": g.hands[0][0]}
+							elif c == flipper and g.side == 0:
+								a = {"a": "play", "card": RulesFixture.card(g, c, "hell_rot_flip")}
+					for e in act(g, c, a, "eine Runde: %d Spieler, %d flipt, oben %s" % [n, flipper, back]):
+						var s := int(e.get("seat", -1))
+						match str(e.e):
+							"counter_open":
+								visits[s] = []
+							"countered":
+								visits.erase(s)
+							"turn":
+								for w in visits:
+									if (visits[w] as Array).is_empty() or int((visits[w] as Array).back()) != s:
+										(visits[w] as Array).append(s)
+							"finish":
+								waited = {"seat": s, "by": (visits.get(s, []) as Array).duplicate()}
+				if not waited.is_empty():
+					check((waited.by as Array).size() <= n - 1,
+						"eine Runde: %d Spieler, %d flipt, oben %s: %s fertig nach %s" % [n, flipper, back, waited.seat, str(waited.by)])
+	# Der Nutzerfall einzeln, samt Spielstand dazwischen: Cleo (vor Anna) flipt, oben Richtungswechsel → Anna fertig, Ben ist dran
+	var g3 := make({"hands": [["hell_rot_7"], ["hell_rot_8", "hell_blau_1", "hell_blau_2"], ["hell_rot_flip/dunkel_pink_richtungswechsel", "hell_gelb_1", "hell_gelb_2"]],
+		"top": "hell_rot_5"}, fam, 3)
+	play(g3, 0, "hell_rot_7", "Nutzerfall Flip: Anna letzte Karte")
+	play(g3, 1, "hell_rot_8", "Nutzerfall Flip: Ben legt")
+	g3 = MauGame.from_dict(JSON.parse_string(JSON.stringify(g3.to_dict())))
+	var ev := play(g3, 2, "hell_rot_flip", "Nutzerfall Flip: Cleo flipt")
+	check(at(ev, "reverse") >= 0 and at(ev, "finish", 0) > at(ev, "reverse") and int(g3.place[0]) == 1 and g3.current == 1 and g3.phase() == "turn",
+		"Nutzerfall Flip: Anna gleich fertig, Ben dran (%s)" % str(names(ev)))
+	# Dazuholen vor Anna verschiebt auch counter_seen
+	var g4 := waiting_game(["hell_rot_8", "hell_blau_1"], ["hell_gelb_1", "hell_gelb_2"])
+	g4.set_host(1)
+	check(bool(g4.insert_player(0, {"name": "Neu", "kind": "human"}).ok) and g4.counter_seen == {1: [2]}, "counter_seen nach dem Dazuholen (%s)" % str(g4.counter_seen))
+
+
 func _c_gamble() -> void:
 	var gm := {"gamble_cards": "on"}
 	# Letzte Karte gesetzt, 0 gedrückt: Einsatz unter die Ablage, Anna wartet (statt fertig)
@@ -692,7 +762,7 @@ func _c_mau() -> void:
 func _c_save_load() -> void:
 	var g := waiting_game(["hell_rot_8", "hell_blau_1"], ["hell_rot_plus1", "hell_gelb_1"])
 	var d := g.to_dict()
-	check((d.get("counter", {}) as Dictionary) == {"wait": [0], "done": -1}, "to_dict: counter")
+	check((d.get("counter", {}) as Dictionary) == {"wait": [0], "done": -1, "seen": [[0, [1]]]}, "to_dict: counter")
 	var text := JSON.stringify(d)
 	var h := MauGame.from_dict(JSON.parse_string(text))
 	check(JSON.stringify(h.to_dict()) == text and h.counter_wait == [0], "Rundreise mit Wartendem")
@@ -844,7 +914,7 @@ func _c_rules_and_texts() -> void:
 	for msg in ["Kontern: Hat der Nächste keine Karten mehr, zieht er und spielt weiter.",
 			"Kontern: Hat der Nächste keine Karten mehr, ist er damit fertig – er wird ja übersprungen. Zu zweit setzt er nur aus und wartet weiter, denn du bist noch einmal dran. Als deine letzte Karte zu zweit setzt der andere nicht aus: Er darf noch kontern.",
 			"Kontern: Wer keine Karten mehr hat, setzt nur aus und wartet weiter, denn du bist noch einmal dran. Ist es deine letzte Karte, sind die anderen ohne Karten damit fertig, und der Nächste ist dran, damit er kontern kann.",
-			"Kontern: Kommt der Zug dadurch wieder zu jemandem ohne Karten, ist er fertig. Als deine letzte Karte zu zweit ist der andere trotzdem dran: Er darf noch kontern.",
+			"Kontern: Kommt der Zug dadurch wieder zu jemandem ohne Karten oder ist seitdem schon eine ganze Runde gespielt, ist er fertig. Als deine letzte Karte zu zweit ist der andere trotzdem dran: Er darf noch kontern.",
 			"Kontern zu zweit: Hat der andere keine Karten mehr, setzt er nur aus und wartet weiter, denn du bist noch einmal dran.",
 			"Kontern: Mit leerer Hand bist du erst fertig, wenn dich bis zu deinem nächsten Zug keiner kontert.",
 			"Auch als letzte Karte tauschst du mit: Du bekommst eine Hand, deine leere Hand wandert zum Nächsten – der hat dann keine Karten mehr und wartet aufs Kontern.",

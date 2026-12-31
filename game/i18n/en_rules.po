@@ -951,8 +951,8 @@ msgstr "Counter: If the next player has no cards left, this makes them out – t
 msgid "Kontern: Wer keine Karten mehr hat, setzt nur aus und wartet weiter, denn du bist noch einmal dran. Ist es deine letzte Karte, sind die anderen ohne Karten damit fertig, und der Nächste ist dran, damit er kontern kann."
 msgstr "Counter: Anyone with no cards left just sits out and keeps waiting, since it is your turn again. If it's your last card, the others with no cards are out, and the next player gets a turn so they can counter."
 
-msgid "Kontern: Kommt der Zug dadurch wieder zu jemandem ohne Karten, ist er fertig. Als deine letzte Karte zu zweit ist der andere trotzdem dran: Er darf noch kontern."
-msgstr "Counter: If this brings the turn back to someone with no cards, they are out. As your last card with two players left, the other still gets a turn: they may counter."
+msgid "Kontern: Kommt der Zug dadurch wieder zu jemandem ohne Karten oder ist seitdem schon eine ganze Runde gespielt, ist er fertig. Als deine letzte Karte zu zweit ist der andere trotzdem dran: Er darf noch kontern."
+msgstr "Counter: If this brings the turn back to someone with no cards, or a full round has been played since, they are out. As your last card with two players left, the other still gets a turn: they may counter."
 
 msgid "Kontern zu zweit: Hat der andere keine Karten mehr, setzt er nur aus und wartet weiter, denn du bist noch einmal dran."
 msgstr "Counter with two players left: If the other has no cards left, they just sit out and keep waiting, since it is your turn again."

@@ -831,3 +831,16 @@ Nutzerwunsch vom 31.10.2026: „Bitte beim Ufo-Event, dieses nicht verscheuchen 
 - **Start unverändert:** `fremder_zug` bleibt, das UFO beginnt nur im Zug eines anderen. Tipps auf den Stapel gehen wie bisher durch (zieht), auch im eigenen Zug.
 - **Kern:** Der Abgang bei eigenem Zug, Erwischt-Fenster und Ansagen sowie beim Necken hängt jetzt an `scheu` statt an Ebene/`fremder_zug`; Biene und Motte verhalten sich wie bisher. Die Tabelle ändert sich nicht. `PLACE_GO`/`ORT_WEG` ohne `stapel_oben`.
 - **Tests:** `test_nature_fx`, `test_nature_nacht` und `webclient/test/lite_natur.html` prüfen, dass das UFO bleibt (fünf Tipps, alle genannten Ereignisse) und bei `gamble_start` und offenem Dialog weiter geht.
+
+## 15. Nachtrag Beta 1.6.21: Natur-Figuren (29 weitere Ereignisse)
+
+Nutzerwunsch 31.12.2026: „Bitte noch mal so viele Events einbauen, wie bisher.“ Die Tabelle hat jetzt 58 Einträge (29 Tag, 29 Nacht). Der Takt bleibt (Abschnitt 14, etwa alle 3 min eins), jedes einzelne kommt also etwa halb so oft.
+
+- **Tag (15):** `flamingo`, `papierdrachen`, `eichhoernchen`, `frosch`, `entenfamilie`, `maulwurf`, `schildkroete`, `zeppelin`, `storch`, `doppeldecker`, `giraffe`, `herbstblaetter`, `fallschirmbaer`, `wolkenwal`, `sonnenblume`.
+- **Nacht (14):** `waschbaer`, `fuchs`, `gespenst`, `hexenkatze`, `rakete`, `schaefchen`, `planet`, `roboter`, `nachtzug`, `kuerbis`, `himmelsqualle`, `leuchtpilze`, `kaesemaus`, `pinguine`.
+- **Eine Quelle für App und Browser:** `tools/natur/figuren.mjs` enthält Zeichnungen (SVG-Teile), Bewegung, Bahn und Reaktion je Figur. `node tools/natur/figuren.mjs` schreibt `game/scripts/ui/nature_figures_data.gd`, die Daten in `webclient/natur_figuren.js` und die Tabellenzeilen in `nature_table.gd` und `natur.js`; `--bogen <datei.html>` erzeugt einen Kontrollbogen. Diese Stellen nie von Hand ändern, `test_web_contract` vergleicht beide Seiten.
+- **Puppenspiel:** `nature_figures.gd` (App: Teile werden beim Start der Figur gerastert, am PC höchstens 6 ms) und `natur_figuren.js` (Inline-SVG) rechnen gleich. Bahnen: `quer`, `band`, `steht`, `steigt`, `faellt`. Der Weg wird dort gewählt, wo am wenigsten verdeckt ist; hinter Plätzen und Karten läuft eine Figur bis zu dreimal so schnell, sonst sähe man sie bei 8 Spielern kaum.
+- **Antippen:** `huepft`, `dreht`, `wackelt`, `weg`, `zieht`, `duckt`, `blass`, `puls`, dazu bunte Funken. Bei mehreren Exemplaren reagiert zuerst das angetippte, die anderen folgen.
+- **Alle:** Ebene `hinten` oder `mitte` (nie über Karten), Zufall 2, nicht scheu, nicht `ruhig` (fallen bei „Effekte reduziert“ weg), kein Ton.
+- **Verworfen:** Sonnenbrille auf der Sonne; die Sonne liegt in der App fast ganz hinter den Knöpfen oben links. Dafür der Flamingo mit Sonnenbrille.
+- **Tests:** `test_nature_figuren` (Daten, Teile, nature_check, Reaktion, Plattform), `lite_natur.html` (generischer Prüfer für alle 58), Dauerläufe mit 48 h (App) und 20 h (Browser) statt 10 h, damit jedes Ereignis vorkommt. Kontrollbilder `test_nature_figuren_shot.gd` → `optik_1621_figuren_*.jpg`.

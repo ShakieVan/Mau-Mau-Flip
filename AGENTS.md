@@ -2,7 +2,7 @@
 
 ## Stand
 
-Am 04.10.2026 begonnen. Stand 20.11.2026: Beta 1.6.20 (14.11.2026, `ShakieVan/Mau-Mau-Flip-Beta`), letztes Release 1.6.0 (11.10.2026, `ShakieVan/Mau-Mau-Flip`). Godot 4.6.1 mit Compatibility-Renderer. Schwesterprojekt und Vorlage ist Draw2Race (`C:\Users\Shakie\Documents\Programmierung\Draw2Race`).
+Am 04.10.2026 begonnen. Stand 31.12.2026: Beta 1.6.21 (31.12.2026, `ShakieVan/Mau-Mau-Flip-Beta`), letztes Release 1.6.0 (11.10.2026, `ShakieVan/Mau-Mau-Flip`). Godot 4.6.1 mit Compatibility-Renderer. Schwesterprojekt und Vorlage ist Draw2Race (`C:\Users\Shakie\Documents\Programmierung\Draw2Race`).
 
 Wo was steht:
 - **`docs/VERLAUF.md`:** was in welcher Version kam, mit Nutzerbefunden, Einzelentscheidungen im Wortlaut und Gerätetests (stand bis 20.11.2026 hier). **Neue Einträge „Erledigt in Beta …“ kommen dorthin**, nicht hierher. Diese Datei behält nur dauerhafte Entscheidungen, Arbeitsregeln und Offenes.

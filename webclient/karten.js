@@ -156,7 +156,7 @@
       case 'richtungswechsel':
         z.push(tr('Die Spielrichtung dreht sich um.') + (r.two_player_reverse_skips !== false ? ' ' + tr('Zu zweit wirkt sie wie Aussetzen.') : ''));
         neben(tr('Passt auf %s oder auf jeden Richtungswechsel.', f));
-        if (kontern) z.push(tr('Kontern: Kommt der Zug dadurch wieder zu jemandem ohne Karten, ist er fertig. Als deine letzte Karte zu zweit ist der andere trotzdem dran: Er darf noch kontern.'));
+        if (kontern) z.push(tr('Kontern: Kommt der Zug dadurch wieder zu jemandem ohne Karten oder ist seitdem schon eine ganze Runde gespielt, ist er fertig. Als deine letzte Karte zu zweit ist der andere trotzdem dran: Er darf noch kontern.'));
         if (kontern && r.two_player_reverse_skips !== false) z.push(tr('Kontern zu zweit: Hat der andere keine Karten mehr, setzt er nur aus und wartet weiter, denn du bist noch einmal dran.'));
         break;
       case 'flip':

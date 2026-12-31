@@ -23,6 +23,7 @@ signal ended(id: String)
 const NT := preload("res://scripts/ui/nature_table.gd")
 const DAY_PATH := "res://scripts/ui/nature_day.gd"
 const NIGHT_PATH := "res://scripts/ui/nature_night.gd"
+const FIGURES_PATH := "res://scripts/ui/nature_figures.gd"   # 1.6.21: 29 Figuren aus Daten (Tag und Nacht)
 const TURN_PHASES := ["turn", "drawn"]
 const ALL_GO := ["round_over", "game_over", "round_start", "deal", "seats", "start"]
 const FRONT_GO := ["mau", "finish", "catch", "gamble_start"]
@@ -732,7 +733,7 @@ static func make(id: String) -> Node2D:
 	var e := NT.entry(id)
 	if e.is_empty() or bool(e.get("bestand", false)):
 		return null
-	var paths := [DAY_PATH, NIGHT_PATH] if str(e["seite"]) == "tag" else [NIGHT_PATH, DAY_PATH]
+	var paths := [DAY_PATH, NIGHT_PATH, FIGURES_PATH] if str(e["seite"]) == "tag" else [NIGHT_PATH, DAY_PATH, FIGURES_PATH]
 	for path in paths:
 		if not ResourceLoader.exists(path):
 			continue

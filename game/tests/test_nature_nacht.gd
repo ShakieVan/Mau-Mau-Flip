@@ -13,6 +13,7 @@ const CleanExit := preload("res://tests/clean_exit.gd")
 const NatureCheck := preload("res://tests/nature_check.gd")
 const NT := preload("res://scripts/ui/nature_table.gd")
 const Night := preload("res://scripts/ui/nature_night.gd")
+const Fig := preload("res://scripts/ui/nature_figures.gd")   # 1.6.21: eigener Test test_nature_figuren.gd
 
 var ok := 0
 var fails := 0
@@ -66,7 +67,7 @@ func run() -> void:
 func table_checks() -> void:
 	var night_ids: Array = []
 	for e in NT.entries():
-		if str(e["seite"]) == "nacht" and not bool(e["bestand"]):
+		if str(e["seite"]) == "nacht" and not bool(e["bestand"]) and not Fig.data().has(e["id"]):
 			night_ids.append(str(e["id"]))
 	check(night_ids.size() == 14, "14 Nacht-Einträge ohne Bestand (%d)" % night_ids.size())
 	for id in night_ids:

@@ -65,7 +65,9 @@ extends RefCounted
 #   (counter_wait, Ereignis counter_open). Bekommt er Karten (Ziehkarte, Strafe, Kartentausch, Flip-Überraschung …), ist er wieder
 #   normal im Spiel (Ereignis countered). Fertig (finish mit survived = true) ist er, wenn der Zug wieder bei ihm ankäme (_new_turn)
 #   oder er übersprungen wird (Aussetzen, Alle aussetzen, Strafe mit Aussetzen ohne Karten) und der Zug an ihm vorbei zu einem anderen
-#   geht; bleibt er beim Leger (zu zweit Aussetzen/Richtungswechsel, Alle aussetzen), wartet er weiter. Eine Ziehkarte auf einen Wartenden
+#   geht – spätestens aber, wenn der Zug so oft bei anderen war, wie noch andere spielen (counter_seen, Beta 1.6.21: ein Richtungswechsel oder
+#   Kartentausch, auch aus der Flip-Überraschung, verlängert die Konter-Runde nicht mehr); bleibt er beim Leger (zu zweit Aussetzen/Richtungswechsel, Alle aussetzen), wartet er
+#   weiter. Eine Ziehkarte auf einen Wartenden
 #   zieht er sofort (er kann nichts drauflegen); den eigenen Kartentausch macht der Leger nicht mit. Endet die Runde anders
 #   (blockiert, zu wenige Spieler), zählen Wartende wie alle Übrigen nach ihren (0) Karten.
 
@@ -125,6 +127,8 @@ var counter_fresh: Array = []    # Hausregel Kontern: Wartende, die außerhalb i
 var counter_guard: Array = []    # Kontern (Beta 1.6.14, Nutzerbefund 18.10.2026): Wartende, die in ihrem eigenen Zug leer wurden und nach
                                  # denen noch kein anderer dran war. Kommt der Zug zu ihnen zurück (z. B. zu zweit nach Aussetzen), geht er
                                  # weiter – nach der letzten Karte ist immer noch mindestens ein anderer dran und kann kontern.
+var counter_seen := {}            # Kontern (Beta 1.6.21, Nutzerbefund 31.12.2026): je Wartendem die Plätze, bei denen der Zug seit dem Leerwerden
+                                 # nacheinander war (dran, übersprungen oder Strafe gezogen), siehe _counter_lap
 
 var _valid := true              # false bei ungültiger Spielerzahl: start_round() und apply() lehnen ab
 var _forced_rolls: Array = []   # Testhaken (force_rolls): vorgegebene Ergebnisse der nächsten Drucke, nicht gespeichert
@@ -449,6 +453,17 @@ func _remap(map: Array, new_n: int) -> void:
 		if t >= 0 and counter_wait.has(t):
 			cg.append(t)
 	counter_guard = cg
+	var cs := {}
+	for s in counter_seen:
+		var t: int = m.call(int(s))
+		if t >= 0 and counter_wait.has(t):
+			var seen_by: Array = []
+			for o in counter_seen[s]:
+				var u: int = m.call(int(o))
+				if u >= 0:
+					seen_by.append(u)
+			cs[t] = seen_by
+	counter_seen = cs
 	counter_done = int(m.call(counter_done))
 	for id in dlog:
 		var e: Dictionary = dlog[id]
@@ -1090,6 +1105,7 @@ func _start(ev: Array) -> void:
 	counter_wait = []
 	counter_fresh = []
 	counter_guard = []
+	counter_seen = {}
 	counter_done = -1
 	for s in n:
 		mau_said[s] = false
@@ -1156,8 +1172,11 @@ func _new_turn(seat: int, ev: Array) -> void:
 			_end_round("fertig", ev)
 			return
 		seat = _next_in(seat, dir)
+	if _counter_lap(seat, ev):
+		return
 	counter_guard.clear()                # ein anderer ist dran: Ab jetzt beendet das Ankommen die Konter-Runde
 	current = seat
+	_counter_saw(seat)
 	state = "turn"
 	turn_started = false
 	drawn_id = -1
@@ -1199,6 +1218,7 @@ func _advance(from: int, skip: bool, ev: Array) -> void:
 		skip = false
 	if skip:
 		ev.append({"e": "skip", "seat": nxt})
+		_counter_saw(nxt)
 		if counter_wait.has(nxt) and not _skip_keeps_turn(from, nxt):
 			_counter_final(nxt, ev)          # Kontern: übersprungen = Konter-Runde überstanden
 			if _round_should_end():
@@ -1491,6 +1511,7 @@ func _start_pending(p: int, kind: String, legal: bool, snap: Array, finishing: b
 
 # Opfer nimmt die offene Strafe: zieht (und setzt aus, wenn penalty_turn = skip; wie es weitergeht, entscheidet _after_penalty).
 func _take_pending(seat: int, ev: Array) -> void:
+	_counter_saw(seat)
 	var kind := str(pending.kind)
 	if kind == JAGD:
 		_draw_until(seat, "color", str(pending.color), "strafe", ev)
@@ -1637,6 +1658,7 @@ func _emptied(p: int, ev: Array) -> bool:
 		return true
 	if not counter_wait.has(p):
 		counter_wait.append(p)
+		counter_seen[p] = []
 	if p == current and not counter_guard.has(p):
 		counter_guard.append(p)          # im eigenen Zug leer geworden: Erst muss noch ein anderer dran sein (siehe _new_turn)
 	mau_said[p] = false
@@ -1651,6 +1673,7 @@ func _countered(s: int, ev: Array) -> void:
 	counter_wait.erase(s)
 	counter_fresh.erase(s)
 	counter_guard.erase(s)
+	counter_seen.erase(s)
 	ev.append({"e": "countered", "seat": s})
 
 
@@ -1660,9 +1683,46 @@ func _counter_final(s: int, ev: Array) -> void:
 	counter_wait.erase(s)
 	counter_fresh.erase(s)
 	counter_guard.erase(s)
+	counter_seen.erase(s)
 	_finish(s, ev)
 	(ev.back() as Dictionary)["survived"] = true
 	counter_done = s
+
+
+# Der Zug war bei Platz seat (dran, übersprungen oder Strafe gezogen): bei allen anderen Wartenden merken.
+func _counter_saw(seat: int) -> void:
+	for s in counter_wait:
+		if int(s) == seat:
+			continue
+		var by: Array = counter_seen.get(s, [])
+		if by.is_empty() or int(by.back()) != seat:      # derselbe Platz noch einmal (Alle aussetzen, Strafe und Zug) zählt einmal
+			by.append(seat)
+		counter_seen[s] = by
+
+
+# Höchstens eine Konter-Runde (Beta 1.6.21, Nutzerbefund 31.12.2026: „erst eine Runde später fertig“): Dreht ein Richtungswechsel den Zug
+# kurz vor dem Wartenden um oder wandert die leere Hand beim Kartentausch zu ihm, kämen andere ein zweites Mal dran, ehe er fertig
+# ist. Geht der Zug jetzt zu einem anderen Platz (seat) und war er seit dem Leerwerden schon so oft bei anderen, wie noch andere mit
+# Karten spielen, ist der Wartende fertig – genauso spät wie ohne Richtungswechsel. Bleibt derselbe Spieler dran (Alle aussetzen, zu zweit Aussetzen), gilt weiter: Er darf noch kontern.
+# true = die Runde ist dadurch zu Ende.
+func _counter_lap(seat: int, ev: Array) -> bool:
+	if counter_wait.is_empty() or seat == current:
+		return false
+	for s in counter_wait.duplicate():
+		if counter_guard.has(s):
+			continue                         # seit der letzten Karte war noch kein anderer dran
+		var by: Array = counter_seen.get(s, [])
+		var others: Array = []
+		for o in players.size():
+			if o != int(s) and place[o] == 0 and not counter_wait.has(o) and not _out_of_cards(o):
+				others.append(o)
+		if by.filter(func(o: int) -> bool: return others.has(o)).size() < others.size():
+			continue
+		_counter_final(int(s), ev)
+		if _round_should_end():
+			_end_round("fertig", ev)
+			return true
+	return false
 
 
 # Alle aussetzen von p. Als eigene letzte Karte (p wartet, der Nächste ist dran) sind alle anderen Wartenden übersprungen und damit
@@ -1751,6 +1811,7 @@ func _end_round(reason: String, ev: Array) -> void:
 	counter_wait = []                # Kontern: Wartende sind oben nach ihren (0) Karten eingeordnet
 	counter_fresh = []
 	counter_guard = []
+	counter_seen = {}
 	result = {"ranking": ranking, "points": pts, "gains": gains, "scores": scores.duplicate(), "hands": shown,
 		"reason": reason, "side": SIDES[side], "round": round_no}
 	ev.append({"e": "round_over", "ranking": ranking.duplicate(), "scores": scores.duplicate(), "points": pts.duplicate(),
@@ -2392,6 +2453,12 @@ func to_dict() -> Dictionary:
 			(d["counter"] as Dictionary)["fresh"] = counter_fresh.duplicate()
 		if not counter_guard.is_empty():
 			(d["counter"] as Dictionary)["guard"] = counter_guard.duplicate()   # Beta 1.6.14; ältere Gastgeber übergehen das Feld
+		var seen_list: Array = []
+		for s in counter_wait:
+			if not (counter_seen.get(s, []) as Array).is_empty():
+				seen_list.append([int(s), (counter_seen[s] as Array).duplicate()])
+		if not seen_list.is_empty():
+			(d["counter"] as Dictionary)["seen"] = seen_list                 # Beta 1.6.21; ältere Gastgeber übergehen das Feld
 	if config.flip_mode == "card":       # nur in diesem Modus, sonst bleibt der Spielstand wie bisher
 		var ds: Array = []
 		for id in discard:
@@ -2499,6 +2566,7 @@ static func from_dict(d: Dictionary) -> MauGame:
 	g.counter_wait = []
 	g.counter_fresh = []
 	g.counter_guard = []
+	g.counter_seen = {}
 	g.counter_done = -1
 	var cd: Variant = d.get("counter", {})
 	if g.counter_on() and cd is Dictionary:
@@ -2512,9 +2580,20 @@ static func from_dict(d: Dictionary) -> MauGame:
 		for s in _ints((cd as Dictionary).get("guard", [])):
 			if g.counter_wait.has(s) and not g.counter_guard.has(s):
 				g.counter_guard.append(s)
+		var sl: Variant = (cd as Dictionary).get("seen", [])
+		if sl is Array:
+			for it in sl:
+				if it is Array and (it as Array).size() == 2:
+					var s := _int_or(it[0])
+					if g.counter_wait.has(s):
+						g.counter_seen[s] = _ints(it[1]).filter(func(o: int) -> bool: return o >= 0 and o < n and o != s)
 		var done := _int_field(cd as Dictionary, "done", -1)
 		g.counter_done = done if done >= 0 and done < n else -1
 	return g
+
+
+static func _int_or(v: Variant) -> int:
+	return int(v) if v is int or v is float else -1
 
 
 static func _ints(a: Variant) -> Array:

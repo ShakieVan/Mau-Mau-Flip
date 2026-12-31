@@ -128,7 +128,7 @@ static func card_help(key: String, config: RuleConfig = null) -> Array[String]:
 			else:
 				out.append(_t("Zu zweit hat er keine Wirkung."))
 			if cfg.counter_round == "on":
-				out.append(_t("Kontern: Kommt der Zug dadurch wieder zu jemandem ohne Karten, ist er fertig. Als deine letzte Karte zu zweit ist der andere trotzdem dran: Er darf noch kontern."))
+				out.append(_t("Kontern: Kommt der Zug dadurch wieder zu jemandem ohne Karten oder ist seitdem schon eine ganze Runde gespielt, ist er fertig. Als deine letzte Karte zu zweit ist der andere trotzdem dran: Er darf noch kontern."))
 				if cfg.two_player_reverse_skips:
 					out.append(_t("Kontern zu zweit: Hat der andere keine Karten mehr, setzt er nur aus und wartet weiter, denn du bist noch einmal dran."))
 		"flip":

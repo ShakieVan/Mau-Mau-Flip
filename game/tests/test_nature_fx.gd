@@ -1,7 +1,7 @@
 extends SceneTree
 # Mau-Mau Flip (Beta 1.6.12): Natur-Überraschungen, App-Kern (docs/module/natur.md Abschnitt 8.1, Aufgabe T1). Headless mit Probe-Tier
 # (make_cb), eingespritzter Uhr (auto_process = false, tick) und festem Zufall, an einer echten TableView mit HandView.
-#   Tabelle (29 Einträge seit 1.6.15, Felder, ruhig, vorn, Shader-Formeln), Plattform-Punkt = DirectionRing.point_at, Dauerlauf 10 h
+#   Tabelle (58 Einträge seit 1.6.21, Felder, ruhig, vorn, Shader-Formeln), Plattform-Punkt = DirectionRing.point_at, Dauerlauf 48 h
 #   (Abstände, nie zwei gleichzeitig, auch nicht mit Katze/Himmel/Necken, Wiederholungssperre, Obergrenzen, Seite, alle Zufallsereignisse),
 #   Bedingungen (großer Modus, Dialog, Erwischt, Rundenende, Phasen, Regie < 2 s ruhig, reduziert, fremder Zug), Flip-Anlass,
 #   Trödeln (Schnecke, Katze), Abbruch (eigener Zug, mau, Dialog, Necken, play, Hand, Größe, großer Modus, reduziert; das UFO lässt sich
@@ -140,7 +140,7 @@ func run() -> void:
 
 func table_checks() -> void:
 	var all: Array = NT.entries()
-	check(all.size() == 29, "Tabelle: 29 Einträge (%d)" % all.size())
+	check(all.size() == 58, "Tabelle: 58 Einträge (%d)" % all.size())
 	var ids := {}
 	var keys := ["id", "seite", "zufall", "nach_flip", "troedeln", "ebene", "ort", "dauer", "ruhig", "tipp", "scheu", "fremder_zug",
 		"je_partie", "je_runde", "deckt", "deckt_max_s", "bestand"]
@@ -179,7 +179,7 @@ func table_checks() -> void:
 	front.sort()
 	check(front == ["biene", "ufo"], "Tabelle: vorn nur Biene und UFO (%s)" % str(front))
 	check(int(rand["tag"]) >= 5 and int(rand["nacht"]) >= 5, "Tabelle: jede Seite hat Zufallseinträge (%s)" % str(rand))
-	check(NT.ids("tag").size() == 14 and NT.ids("nacht").size() == 15, "Tabelle: 14 Tag, 15 Nacht")
+	check(NT.ids("tag").size() == 29 and NT.ids("nacht").size() == 29, "Tabelle: 29 Tag, 29 Nacht")
 	check(not bool(NT.entry("ufo")["scheu"]) and str(NT.entry("ufo")["tipp"]) != "" and bool(NT.entry("biene")["scheu"]),
 		"Tabelle: UFO nicht scheu, mit Tipp (1.6.15); Biene scheu")
 	check(bool(NT.entry("schmetterling")["bestand"]) and bool(NT.entry("sternschnuppe")["bestand"]), "Tabelle: Bestand")
@@ -256,12 +256,12 @@ func band_checks() -> void:
 	check(not hc.is_empty() and (hc["rect"] as Rect2).position.y < 720.0 - 20.0, "Handkarte: mittlere sichtbare Karte gefunden (%s)" % str(hc.get("rect")))
 
 
-# ================================================================= Dauerlauf (10 h)
+# ================================================================= Dauerlauf (48 h)
 
 func long_run() -> void:
 	await fresh(4, 1)
 	var fun := t.fun
-	fun.cat_chance = 0.4
+	fun.cat_chance = 0.1             # nach der Stapel-Katze kommt in derselben Partie kein Sternbild mehr (eine Partie dauert hier 1 h)
 	fun.rng.seed = 5
 	var sim := RandomNumberGenerator.new()
 	sim.seed = 9
@@ -288,7 +288,7 @@ func long_run() -> void:
 	nf.ended.connect(func(id: String) -> void:
 		var last: Dictionary = nf.protocol[-1] if not nf.protocol.is_empty() else {}
 		ends.append({"id": id, "now": nf.now, "grund": str(last.get("grund", ""))}))
-	var total := 36000.0
+	var total := 172800.0            # 1.6.21: 48 h; bei 58 Ereignissen kommen die seltensten (Zufall 1) sonst zu oft gar nicht vor
 	var next_view := 0.0
 	var next_flip := sim.randf_range(600.0, 1200.0)
 	var next_round := 1200.0
@@ -333,7 +333,7 @@ func long_run() -> void:
 			if nf.current != null:
 				cat_overlap += 1
 	print("Dauerlauf: %d Ereignisse, %d Katzen" % [starts.size(), cats])
-	check(starts.size() > 120, "Dauerlauf: genug Ereignisse in 10 h (%d)" % starts.size())
+	check(starts.size() > 120, "Dauerlauf: genug Ereignisse in 48 h (%d)" % starts.size())
 	var gaps := 0.0
 	for i in range(1, starts.size()):
 		gaps += float(starts[i]["now"]) - float(starts[i - 1]["now"])

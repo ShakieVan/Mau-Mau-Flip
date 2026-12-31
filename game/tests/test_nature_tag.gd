@@ -17,6 +17,7 @@ const CleanExit := preload("res://tests/clean_exit.gd")
 const NatureCheck := preload("res://tests/nature_check.gd")
 const NT := preload("res://scripts/ui/nature_table.gd")
 const Day := preload("res://scripts/ui/nature_day.gd")
+const Fig := preload("res://scripts/ui/nature_figures.gd")   # 1.6.21: eigener Test test_nature_figuren.gd
 
 var ok := 0
 var fails := 0
@@ -69,7 +70,7 @@ func make_checks() -> void:
 		check(nf.can_make(id), "NatureFx kennt %s" % id)
 	var count := 0
 	for e in NT.entries():
-		if str(e["seite"]) == "tag" and not bool(e["bestand"]):
+		if str(e["seite"]) == "tag" and not bool(e["bestand"]) and not Fig.data().has(e["id"]):
 			count += 1
 			check(Day.IDS.has(str(e["id"])), "Tag-id %s hat ein Tier" % e["id"])
 	check(count == Day.IDS.size() and count == 13, "alle 13 Tagtiere (%d)" % count)

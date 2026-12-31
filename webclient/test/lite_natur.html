@@ -7,8 +7,8 @@
 /* Mau-Mau Flip (Beta 1.6.11, „Natur-Überraschungen“, docs/module/natur.md 8.2): der echte Lite-Ablauf (index.html?natur=test im iframe)
  * gegen einen Schein-WebSocket, Uhr manuell (MMF.Natur.tick), Arten als Probe (eine Art für alle ids), damit der Kern ohne die Tierdateien
  * (natur_tag.js / natur_nacht.js, Aufgaben T5/T6) prüfbar ist. Geprüft:
- *  - Tabelle (29 Einträge seit 1.6.15, ruhig, vorn), Ebenen (DOM-Reihenfolge, z-index, pointer-events, aria-hidden), ?natur=test/?natur=reihe
- *  - Planer im Dauerlauf (10 h, Lage eingespritzt): Abstände, nie zwei gleichzeitig, Wiederholungssperre, je_partie/je_runde, Seite,
+ *  - Tabelle (58 Einträge seit 1.6.21, ruhig, vorn), Ebenen (DOM-Reihenfolge, z-index, pointer-events, aria-hidden), ?natur=test/?natur=reihe
+ *  - Planer im Dauerlauf (20 h, Lage eingespritzt): Abstände, nie zwei gleichzeitig, Wiederholungssperre, je_partie/je_runde, Seite,
  *    fremder Zug, Flip-Anlass (≤ 1 je Runde und Seite, ≥ 25 s), Trödeln, Komet-Sperre, jedes Zufallsereignis kommt vor
  *  - Bedingungen am echten Tisch: großer Modus, Fenster, Erwischt-Fenster, Phasen, Regie < 2 s ruhig, reduziert (nur ruhige, Abstände ×2),
  *    fremder Zug, Lobby, enges Fenster (hochkant)
@@ -197,7 +197,7 @@
     const marken = [];   // [{now, was, …}] Rundenwechsel, skip_all
     n.sicht([{ e: 'round_start', round: 1 }], { seat: 0, turn: 1, top: { id: top }, draw_count: 40, phase: 'turn', side: 'hell' });
     marken.push({ now: 0, was: 'partie' });
-    const DT = 1, ENDE = 10 * 3600;
+    const DT = 1, ENDE = 20 * 3600;
     for (let t = 0; t < ENDE; t += DT) {
       const now = n.now;
       L.regieLeer = now >= unruheBis;
@@ -248,7 +248,7 @@
       else if (g < Z.anlass_abstand_s - 1e-6 && !(z.anlass === 'troedeln' && letztGrund === 'schnecke')) anlassKurz++;
     });
     const mittel = gaps.reduce((a, b) => a + b, 0) / Math.max(1, gaps.length);
-    notizen.push('Dauerlauf 10 h: ' + st.length + ' Ereignisse, Abstand Ø ' + mittel.toFixed(1) + ' s, Flip ' + st.filter(z => z.anlass === 'flip').length + ', Schnecke ' + st.filter(z => z.id === 'schnecke').length);
+    notizen.push('Dauerlauf 20 h: ' + st.length + ' Ereignisse, Abstand Ø ' + mittel.toFixed(1) + ' s, Flip ' + st.filter(z => z.anlass === 'flip').length + ', Schnecke ' + st.filter(z => z.id === 'schnecke').length);
     ok(mittel >= 150 && mittel <= 230, 'Dauerlauf: mittlerer Abstand ' + mittel.toFixed(1) + ' s (150–230)');
     ok(zuKurz === 0, 'Dauerlauf: Zufallsstart frühestens ' + Z.abstand_s[0] + ' s nach dem Ende (' + zuKurz + ' zu früh)');
     ok(anlassKurz === 0, 'Dauerlauf: Anlass frühestens ' + Z.anlass_abstand_s + ' s nach dem Ende (' + anlassKurz + ' zu früh)');
@@ -301,7 +301,7 @@
     // Tabelle
     {
       const D = N().DATEN, ids = D.ereignisse.map(e => e.id);
-      ok(ids.length === 29 && new Set(ids).size === 29, 'Tabelle: 29 Einträge, ids eindeutig');
+      ok(ids.length === 58 && new Set(ids).size === 58, 'Tabelle: 58 Einträge, ids eindeutig');
       ok(JSON.stringify(D.ereignisse.filter(e => e.ruhig).map(e => e.id).sort()) === '["mond_muetze","polarlicht","regenbogen","sternbild","wolke"]', 'Tabelle: ruhig genau Wolke, Regenbogen, Mütze, Polarlicht, Sternbild');
       ok(JSON.stringify(D.ereignisse.filter(e => e.ebene === 'vorn').map(e => e.id).sort()) === '["biene","ufo"]', 'Tabelle: vorn nur Biene und UFO');
       ok(['tag', 'nacht'].every(s => D.ereignisse.some(e => e.seite === s && e.zufall > 0)), 'Tabelle: jede Seite hat Zufallseinträge');

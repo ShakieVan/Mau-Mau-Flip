@@ -12,10 +12,17 @@ Nutzerwunsch vom 16.10.2026. Schlüssel `counter_round` (`off` | `on`), offiziel
   ihn nicht: Mit 0 Karten gibt es kein offenes „Mau!“.)
   Eine Ziehkarte auf einen Wartenden zieht er sofort (ohne Karten kann er nichts drauflegen und nichts anzweifeln); danach gilt
   `penalty_turn` wie sonst (aussetzen bzw. gleich dran).
-- **Fertig:** wenn der Zug wieder bei ihm ankäme (ein Richtungswechsel kann das verkürzen oder verlängern) oder wenn er
+- **Fertig:** wenn der Zug wieder bei ihm ankäme (ein Richtungswechsel kann das verkürzen, ab Beta 1.6.21 aber nicht mehr verlängern, s. u.) oder wenn er
   übersprungen wird und der Zug an ihm vorbei zu einem anderen geht (Aussetzen mit drei und mehr Spielern, eine Strafe mit
   Aussetzen, bei der er nichts ziehen konnte). Alle aussetzen als eigene letzte Karte: Andere Wartende sind übersprungen und fertig;
   der Leger wartet, der Nächste ist dran (ab 1.6.14, s. u.; bis 1.6.13 war der Leger gleich fertig).
+- **Höchstens eine Konter-Runde** (ab Beta 1.6.21, Nutzerbefund 31.12.2026: „Wenn jemand seine letzte Karte legt und jemand anderes flipt in
+  der Runde, ist der Spieler auch erst eine Runde später fertig, als normal“): War der Zug seit dem Leerwerden schon so oft bei anderen, wie
+  noch andere mit Karten spielen (dran, übersprungen oder Strafe gezogen; derselbe direkt noch einmal zählt einmal), und ginge er jetzt zu einem anderen als dem bisherigen Spieler, ist der
+  Wartende fertig (`MauGame._counter_lap`, `counter_seen`). Bis 1.6.20 kamen nach einem Richtungswechsel kurz vor dem Wartenden – oft
+  aus der Flip-Überraschung – fast alle ein zweites Mal dran; ebenso, wenn die leere Hand beim Kartentausch weiterwanderte. Das ersetzt
+  die frühere Festlegung „Richtungswechsel kann das verlängern“ (16.10.2026). Im Spielstand als `counter.seen` (`[[Platz, [Plätze]], …]`;
+  ältere Gastgeber übergehen es).
 - **Bleibt der Zug beim Leger, setzt der Wartende nur aus** (ab der Beta nach 1.6.15, Nutzerbefund 25.10.2026: zu zweit, der andere
   hatte eben seine letzte Karte gelegt, ein Flip mit Richtungswechsel auf der Rückseite – Flip-Überraschung – machte ihn sofort
   fertig, „obwohl er aussetzt und man noch dran wäre“). Das gilt zu zweit für Aussetzen und Richtungswechsel (gelegt oder aus der
@@ -32,7 +39,8 @@ Nutzerwunsch vom 16.10.2026. Schlüssel `counter_round` (`off` | `on`), offiziel
 - Mehrere Wartende gleichzeitig sind möglich; sie werden in der Reihenfolge fertig, in der der Zug zu ihnen käme.
 - **Kartentausch:** Wartende tauschen mit (sie bekommen eine Hand, ihre leere Hand wandert weiter). Wer die leere Hand bekommt,
   wartet nun selbst. Bekommt sie jemand, der gerade nicht dran war, kommt der Zug erst noch bei ihm an: Beim ersten Ankommen
-  geht er weiter (`counter_fresh`, im Spielstand `counter.fresh`), fertig ist er beim nächsten Ankommen oder wenn er übersprungen wird.
+  geht er weiter (`counter_fresh`, im Spielstand `counter.fresh`), fertig ist er, wenn der Zug so oft bei anderen war, wie andere mitspielen (ab 1.6.21), beim
+  nächsten Ankommen oder wenn er übersprungen wird.
   War der Kartentausch die eigene letzte Karte, **tauscht der Leger mit** (ab Beta 1.6.13, Nutzerwunsch 18.10.2026: „die
   Lücke wandert weiter“): Er bekommt die Hand seines Vorgängers in Tauschrichtung und spielt normal weiter (`counter_open`, dann
   `countered` für ihn), seine leere Hand geht an den Nächsten, der nun wartet (frisch, s. o.). Zu zweit bekommt der Leger die Hand

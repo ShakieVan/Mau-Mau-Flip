@@ -728,7 +728,7 @@ func serve_check() -> void:
 	for m in RegEx.create_from_string("<script src=\"([^\"]+)\"").search_all(html):
 		srcs.append(m.get_string(1))
 	check(srcs.size() >= 6, "index.html bindet die Skripte ein (%d)" % srcs.size())
-	for s in ["natur.js", "natur_tag.js", "natur_nacht.js"]:
+	for s in ["natur.js", "natur_tag.js", "natur_nacht.js", "natur_figuren.js"]:
 		check(srcs.has(s), "ausgeliefertes index.html bindet %s ein (Natur-Überraschungen)" % s)
 	srcs.append_array(["mock.js", "autotest.js", "style.css"])
 	for s in srcs:
@@ -879,7 +879,7 @@ func pruefe_i18n(seite: String) -> void:
 			print("i18n_en.js und .po übersetzen verschieden: " + str(k).left(80))
 	check(clash == 0, "keine widersprüchlichen Übersetzungen zwischen i18n_en.js und .po (%d)" % clash)
 	var used := {}
-	for name in ["app.js", "tisch.js", "hand.js", "karten.js", "netz.js", "ton.js", "spass.js", "necken.js", "natur.js", "natur_tag.js", "natur_nacht.js"]:
+	for name in ["app.js", "tisch.js", "hand.js", "karten.js", "netz.js", "ton.js", "spass.js", "necken.js", "natur.js", "natur_tag.js", "natur_nacht.js", "natur_figuren.js"]:
 		var src := read_web(name)
 		# M.t('…') und die Kurzform tr('…') (karten.js)
 		for m in RegEx.create_from_string(r"\b(?:M\.t|tr)\(\s*'((?:[^'\\]|\\.)*)'").search_all(src):
@@ -1207,7 +1207,7 @@ func pruefe_natur(app: String, seite: String) -> void:
 				print("erwartet Zeile %d: %s" % [i, JSON.stringify(y)])
 	# Ladereihenfolge: necken.js < natur.js < natur_tag.js < natur_nacht.js < tisch.js
 	var pos: Array = []
-	for s in ["necken.js", "natur.js", "natur_tag.js", "natur_nacht.js", "tisch.js"]:
+	for s in ["necken.js", "natur.js", "natur_tag.js", "natur_nacht.js", "natur_figuren.js", "tisch.js"]:
 		pos.append(seite.find("<script src=\"%s\"></script>" % s))
 	var order_ok := not pos.has(-1)
 	for i in pos.size() - 1:
@@ -1217,8 +1217,16 @@ func pruefe_natur(app: String, seite: String) -> void:
 	var tag := read_web("natur_tag.js")
 	var nacht := read_web("natur_nacht.js")
 	check(tag.contains("const N = M.Natur;") and nacht.contains("const N = M.Natur;"), "natur_tag.js/natur_nacht.js melden ihre Arten bei M.Natur an")
+	# Natur-Figuren (1.6.21): gleiche Daten in App und Lite, dort meldet eine Schleife alle Schlüssel an
+	var fig := read_web("natur_figuren.js")
+	var fa := fig.find("/*FIGUREN-DATEN*/")
+	var fb := fig.find("/*FIGUREN-ENDE*/")
+	var fig_web: Variant = JSON.parse_string(fig.substr(fa + 17, fb - fa - 17)) if fa >= 0 and fb > fa else null
+	var fig_app: Dictionary = preload("res://scripts/ui/nature_figures.gd").data()
+	check(fig_web is Dictionary and _sj(fig_web) == _sj(fig_app), "natur_figuren.js: Daten gleich nature_figures_data.gd (node tools/natur/figuren.mjs)")
+	check(fig.contains("Object.keys(DATEN).forEach(id => N.art(id,"), "natur_figuren.js meldet jede Figur an")
 	var ids: Array = nt_script.ids()
-	check(ids.size() == 29, "NatureTable: 29 Ereignisse (%d)" % ids.size())
+	check(ids.size() == 58, "NatureTable: 58 Ereignisse (%d)" % ids.size())
 	var ohne_app: Array = []
 	var ohne_lite: Array = []
 	for id in ids:
@@ -1230,7 +1238,7 @@ func pruefe_natur(app: String, seite: String) -> void:
 			else:
 				n.free()
 		var reg := ["M.Natur.art('%s'" % id, "N.art('%s'" % id]
-		if not reg.any(func(r): return tag.contains(r) or nacht.contains(r)):
+		if not (fig_web is Dictionary and (fig_web as Dictionary).has(id)) and not reg.any(func(r): return tag.contains(r) or nacht.contains(r)):
 			ohne_lite.append(id)
 	check(ohne_app.is_empty(), "jede Natur-id ohne Bestand hat ein Tier in der App (NatureFx.make; fehlend: %s)" % str(ohne_app))
 	check(ohne_lite.is_empty(), "jede Natur-id hat eine Art im Lite (M.Natur.art; fehlend: %s)" % str(ohne_lite))
@@ -1251,7 +1259,7 @@ func pruefe_natur(app: String, seite: String) -> void:
 	check(ff.contains("var sky_auto := true") and ff.contains("if not sky_auto:") and ff.contains("nature.call(\"make_room\")"),
 		"fun_fx.gd: Himmel im Takt der Natur (sky_auto), Mau-Katze hat Vorrang (make_room)")
 	# Verbote (Kommentare und SVG-Namensräume ausgenommen)
-	var quellen := {"natur.js": nj, "natur_tag.js": tag, "natur_nacht.js": nacht}
+	var quellen := {"natur.js": nj, "natur_tag.js": tag, "natur_nacht.js": nacht, "natur_figuren.js": fig}
 	for f in DirAccess.get_files_at("res://scripts/ui"):
 		if f.begins_with("nature_") and f.ends_with(".gd"):
 			quellen[f] = FileAccess.get_file_as_string("res://scripts/ui/" + f)
