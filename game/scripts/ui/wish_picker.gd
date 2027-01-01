@@ -22,6 +22,10 @@ var title := ""                      # Farbrad: Frage über dem Rad (z. B. beim 
 
 var _open := 0.0
 var _tween: Tween
+const OPEN_GUARD_MS := 350           # guarded: so lange nach dem Öffnen zählt kein Druck (Doppeltipp auf „Ablegen“ wählte sonst gleich eine
+                                     # Farbe). Nur dort – nach dem Legen eines Jokers darf man sofort wählen.
+
+var _guard_until := 0
 var _press_seen := false             # Farbrad: Druck seit dem Öffnen (siehe handle_input)
 
 
@@ -33,9 +37,10 @@ func colors() -> Array[String]:
 	return UiPalette.colors_of(side)
 
 
-func open_wheel(active_side: String, own_counts: Dictionary = {}, question := "") -> void:
+func open_wheel(active_side: String, own_counts: Dictionary = {}, question := "", guarded := false) -> void:
 	_start("wheel", active_side, own_counts)
 	title = question
+	_guard_until = Time.get_ticks_msec() + OPEN_GUARD_MS if guarded else 0
 
 
 func close() -> void:
@@ -117,6 +122,8 @@ func handle_input(event: InputEvent, global_pos: Vector2) -> bool:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
 		if mb.pressed:
+			if Time.get_ticks_msec() < _guard_until:
+				return true
 			_press_seen = true
 			hover(global_pos)
 		elif _press_seen:

@@ -505,6 +505,7 @@
             if (m.seq_ack !== undefined) this._tempoAntwort(Date.now() - this.offen.zeit);
             this.offen = null;
           }
+          this.tisch.fangErledigt(m.events || [], m.view);
           this.tisch.regie.neu(m.events || [], m.view);
           this._tempoStau(this.tisch.regie.schlange.length);
           // Beta 1.6.15: Gesichter der aktuellen Seite im Leerlauf vorladen (einmal je Seite, Flugkarten erscheinen sofort)
@@ -710,6 +711,10 @@
       if (a.a === 'wunsch') { this._farbwunsch(); return; }
       if (a.a === 'draw') { this.ziehen(); return; }
       if (a.a === 'ablegen') { this.ablegenBestaetigen(); return; }
+      if (a.a === 'catch' && this.tisch && this.tisch.v) {   // Beta 1.7.1: Nummer des angezeigten Fensters – sichtbar heißt wirksam
+        const no = (this.tisch.v.hints || {}).catch_no;
+        if (no !== undefined) a.no = no;
+      }
       if (a.a === 'undo') this._pick = null;   // Zurücknehmen: Auswahl der Mitablegekarten verwerfen
       this._sendeAkt(a);
     },

@@ -89,6 +89,8 @@ var _pick_color := false             # Ablegen-Joker: nach der Auswahl noch die 
 var _pick_wait := false              # Farbrad für die Spielfarbe ist offen
 var _pick_cards: Array = []
 var _pick_open := false               # Ablegen-Joker: Ablegefarbe per Antippen (hints.pick_open)
+var _catch_last := {}                 # jüngstes Erwischen-Fenster der eingetroffenen Sichten {seat, no}
+var _catch_void := -1                # dieses Fenster ist erledigt (Ruf oder erwischt): Knopf weg, auch wenn noch Animationen laufen
 var _open_wish_key := ""              # Flip-Überraschung: {a:"color", color:""} für diese Lage schon gesendet
 var _edge: ColorRect
 var _overlay: Control
@@ -591,6 +593,7 @@ func update_hand_target() -> void:
 
 func handle_state(events: Array, new_view: Dictionary) -> void:
 	sprueche.observe(events, view, my_seat)
+	_note_catch(events, new_view)
 	_close_browser_on(events)
 	director.enqueue(events, new_view)
 
@@ -598,6 +601,34 @@ func handle_state(events: Array, new_view: Dictionary) -> void:
 func play_events(events: Array) -> void:
 	_close_browser_on(events)
 	director.enqueue(events, {})
+
+
+# „Erwischt!“ (Beta 1.7.1): Ruft der Vergessliche doch noch oder war jemand schneller, verschwindet der Knopf sofort und nicht erst nach
+# den Animationen. Sonst bleibt er stehen und wirkt, solange er zu sehen ist (MauGame.mau_late).
+func _note_catch(events: Array, v: Dictionary) -> void:
+	for e in events:
+		if not e is Dictionary or _catch_last.is_empty():
+			continue
+		var s := int(e.get("seat", -1)) if str(e.get("e", "")) == "mau" else (int(e.get("target", -1)) if str(e.get("e", "")) == "catch" else -1)
+		if s >= 0 and s == int(_catch_last.seat):
+			_catch_void = int(_catch_last.no)
+			var node := seat_node(s)
+			if node != null:
+				node.catchable = false
+	var h: Dictionary = v.get("hints", {}) if v.get("hints") is Dictionary else {}
+	if h.has("catch_no") and not (h.get("catch", []) as Array).is_empty():
+		if int(h.catch_no) < int(_catch_last.get("no", -1)):
+			_catch_void = -1                                       # neue Partie: Die Nummern beginnen von vorn
+		_catch_last = {"seat": int(h.catch[0]), "no": int(h.catch_no)}
+
+
+# {a:"catch"} mit der Nummer des angezeigten Fensters (ältere Gastgeber schicken keine)
+func catch_action(target: int) -> Dictionary:
+	var h: Dictionary = view.get("hints", {})
+	var a := {"a": "catch", "target": target}
+	if h.has("catch_no"):
+		a["no"] = int(h.catch_no)
+	return a
 
 
 # Ablage durchsehen: Ändert sich die Ablage (Legen, Flip, Mischen …), springt alles sofort zurück.
@@ -809,6 +840,8 @@ func _apply_hints(h: Dictionary, turn: int) -> void:
 	else:
 		mau_button.mode = MauButton.Mode.IDLE
 	var catch_list: Array = h.get("catch", [])
+	if h.has("catch_no") and int(h.catch_no) == _catch_void:
+		catch_list = []
 	for s in _seats:
 		(_seats[s] as OpponentSeat).catchable = catch_list.has(s) or catch_list.has(float(s))
 	_act_btns["keep"].visible = bool(h.get("can_keep", false))
@@ -816,10 +849,15 @@ func _apply_hints(h: Dictionary, turn: int) -> void:
 	_act_btns["accept"].visible = bool(h.get("can_challenge", false))
 	_draw_sent_at = -1                                             # neue Sicht: der eigene Zieh-Tipp ist angekommen
 	_pile.highlight = bool(h.get("can_draw", false)) and me_turn
-	if bool(h.get("need_color", false)) and _open_discard_wish(h):
+	var wish := bool(h.get("need_color", false)) and _open_discard_wish(h)
+	if hand is HandView:
+		(hand as HandView).hold_selection = wish
+	if wish:
 		pass
 	elif bool(h.get("need_color", false)) and not wish_picker.is_open():
 		open_color_wheel()
+	if not bool(h.get("need_color", false)):
+		_open_wish_key = ""                                        # dieselbe Flip-Karte kann in der Runde noch einmal kommen
 	_layout_action_buttons()
 
 
@@ -888,7 +926,7 @@ func _apply_pick(v: Dictionary) -> void:
 			_pick_wait = true
 			b.visible = false
 			(_act_btns["undo"] as PillButton).visible = false
-			wish_picker.open_wheel(side, _own_counts_after(_pick_cards), "Mit welcher Farbe geht es weiter?")
+			_open_next_color()
 			_layout_action_buttons()
 			return
 	b.visible = not _pick_wait
@@ -923,7 +961,10 @@ func _update_pick_button() -> void:
 	var b: PillButton = _act_btns["pick"]
 	var cands: Array = (view.get("hints", {}) as Dictionary).get("can_pick", [])
 	var n := picked_cards().size()
-	b.text = I18n.t("Ablegen (%d)") % n if not cands.is_empty() and (n > 0 or not _pick_open) else "Weiter"
+	# Beta 1.7.1: Ohne gewählte Karte sagt der Knopf, was passiert („Weiter“ wurde mit „Ablegen“ verwechselt)
+	var none := n == 0 and _pick_open and not cands.is_empty()
+	b.text = "Nichts ablegen" if none else (I18n.t("Ablegen (%d)") % n if not cands.is_empty() else "Weiter")
+	b.style = "ghost" if none else "primary"
 	_layout_action_buttons()
 
 
@@ -935,17 +976,27 @@ func _on_pick_pressed() -> void:
 		_pick_wait = true
 		(_act_btns["pick"] as PillButton).visible = false
 		(_act_btns["undo"] as PillButton).visible = false
-		wish_picker.open_wheel(side, _own_counts_after(_pick_cards), "Mit welcher Farbe geht es weiter?")
+		_open_next_color()
 		return
 	(_act_btns["pick"] as PillButton).visible = false
 	(_act_btns["undo"] as PillButton).visible = false
 	_emit_action({"a": "discard_pick", "cards": _pick_cards.duplicate()})
 
 
+# Ablegen-Joker: Farbrad der Spielfarbe; ohne gewählte Karte sagt es, dass nichts mit abgelegt wird (1.7.1)
+func _open_next_color() -> void:
+	var cands: Array = (view.get("hints", {}) as Dictionary).get("can_pick", [])
+	var none := _pick_cards.is_empty() and not cands.is_empty()
+	wish_picker.open_wheel(side, _own_counts_after(_pick_cards),
+		"Du legst nichts mit ab. Welche Farbe als Nächstes?" if none else "Mit welcher Farbe geht es weiter?", true)
+
+
 # Abgelehnt (Meldung): Knopf bzw. Farbrad wieder anbieten
 func pick_retry() -> void:
 	if _pick_key == "":
 		return
+	if _pick_wait and wish_picker.is_open():
+		return                       # Meldung, während das Farbrad offen ist (z. B. zweites „Mau!“): Die Farbwahl läuft weiter
 	_pick_wait = false
 	(_act_btns["pick"] as PillButton).visible = true
 	(_act_btns["undo"] as PillButton).visible = can_undo_pick()
@@ -980,7 +1031,7 @@ func _on_wheel_cancelled() -> void:
 	if _pick_wait:
 		if not can_undo_pick() and not input_locked:
 			# Flip-Überraschung (Ablegen-Joker kam nicht aus der Hand): nichts zurückzunehmen, die Farbwahl kommt sofort wieder
-			wish_picker.open_wheel(side, _own_counts_after(_pick_cards), "Mit welcher Farbe geht es weiter?")
+			_open_next_color()
 			show_notice(I18n.t("Erst die Farbe wählen."))
 			return
 		undo_pick()
@@ -1350,7 +1401,7 @@ func _on_mau_pressed() -> void:
 
 
 func _emit_action(a: Dictionary) -> void:
-	if input_locked and a.get("a") != "next_round":
+	if input_locked and not a.get("a") in ["next_round", "catch"]:      # Erwischen geht auch während der Flip-Welle
 		return
 	action.emit(a)
 
@@ -1367,6 +1418,13 @@ func _gui_input(event: InputEvent) -> void:
 	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if mb.pressed:
+		var caught := _catch_at(get_global_transform() * mb.position)
+		if caught >= 0:                                            # „Erwischt!“ zählt schon beim Drücken, nicht erst beim Loslassen
+			_pressing = false
+			UiApp.vibrate(30, 0.5)
+			_emit_action(catch_action(caught))
+			accept_event()
+			return
 		_pressing = true
 		_press_pos = mb.position
 		nature.notice_press(_world.to_local(get_global_transform() * mb.position))   # Natur: scheue Tiere (verbraucht nichts)
@@ -1389,17 +1447,9 @@ func _tap(p: Vector2) -> bool:
 	var wp := _world.to_local(g)
 	if discard_browser.handle_tap(discard_browser.to_local(g)):    # Ablage/Seitenstapel; sonst schiebt es alles zurück
 		return true
-	# Beta 1.6.7: Die Tippbereiche großer Buzzer in Nachbarzeilen (großer Modus) überlappen – der nächstgelegene Buzzer gewinnt
-	var catch_seat := -1
-	var catch_d := INF
-	for s in _seats:
-		var node: OpponentSeat = _seats[s]
-		var d := node.catch_distance(g)
-		if d < catch_d:
-			catch_d = d
-			catch_seat = int(s)
+	var catch_seat := _catch_at(g)
 	if catch_seat >= 0:
-		_emit_action({"a": "catch", "target": catch_seat})
+		_emit_action(catch_action(catch_seat))
 		return true
 	if gamble_machine.hit_stop(g):
 		stop_gamble()
@@ -1439,6 +1489,19 @@ func _tap(p: Vector2) -> bool:
 	if nature.tap(wp):                                             # Beta 1.6.12: Tier antippen (nur Tipps ins Leere)
 		return true
 	return false
+
+
+# „Erwischt!“-Knopf unter einem Punkt (global), sonst −1. Beta 1.6.7: Die Tippbereiche großer Buzzer in Nachbarzeilen (großer Modus)
+# überlappen – der nächstgelegene gewinnt.
+func _catch_at(g: Vector2) -> int:
+	var best := -1
+	var best_d := INF
+	for s in _seats:
+		var d := (_seats[s] as OpponentSeat).catch_distance(g)
+		if d < best_d:
+			best_d = d
+			best = int(s)
+	return best
 
 
 # Ziehen; zeigt die Sicht eine offene Strafe auf mich, trägt es pen = true (Beta 1.6.15, MauGame._act_draw): Ein zweiter Tipp auf
@@ -2232,6 +2295,10 @@ func mau_place(sp: Dictionary, ext: Rect2, k := 1.0, seat := -1) -> Vector2:
 # Flächen, die eine Mau-Blase möglichst frei lässt: die anderen Plätze (Kopfzeile und Fächer), die Ablage, der Mau-Knopf
 func _mau_avoid(seat: int) -> Array[Rect2]:
 	var out: Array[Rect2] = []
+	for k in _act_btns:                   # Beta 1.7.1 (Nutzerbefund 01.01.2027): Die eigene Blase lag genau über „Ablegen“
+		var ab: PillButton = _act_btns[k]
+		if ab.visible:
+			out.append(Rect2(ab.position, ab.size))
 	var dh := pile_w * 466.0 / 300.0
 	if big:                               # großer Modus: die anderen Listenzeilen und die obere Hälfte der Ablage
 		var entries := _list_entries()

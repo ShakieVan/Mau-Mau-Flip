@@ -215,7 +215,17 @@
         const k = e.target.closest('button[data-a]');
         if (k) { e.preventDefault(); this.app.aktion({ a: k.dataset.a }); }
       });
+      // „Erwischt!“ zählt schon beim Drücken (Beta 1.7.1); nur der Klick desselben Drucks wird übergangen
+      let gefangen = false;
+      this.gegnerBox.addEventListener('pointerdown', e => {
+        gefangen = false;
+        const g = e.target.closest('.erwischen') && e.target.closest('.gg');
+        if (!g || e.button > 0) return;
+        gefangen = true;
+        this.app.aktion({ a: 'catch', target: +g.dataset.seat });
+      });
       this.gegnerBox.addEventListener('click', e => {
+        if (gefangen) { gefangen = false; e.preventDefault(); return; }
         const k = e.target.closest('.erwischen');
         const g = e.target.closest('.gg');
         if (!g) return;
@@ -225,6 +235,22 @@
         // Beta 1.6.3 (Necken): Kopf (großer Modus: Avatar) bzw. Fächer ohne sichtbare Rückseiten öffnet das Necken-Menü
         else if (!(M.Necken && M.Necken.tippGegner(+g.dataset.seat, e.target))) this.app.gegnerAnsicht(+g.dataset.seat);
       });
+    }
+    // Ruft der Vergessliche doch noch oder war jemand schneller, verschwindet „Erwischt!“ sofort, nicht erst nach den Animationen (1.7.1)
+    fangErledigt(events, view) {
+      const l = this._fangLetzt;
+      for (const e of events) {
+        const s = e.e === 'mau' ? e.seat : e.e === 'catch' ? e.target : -1;
+        if (!l || s !== l.seat) continue;
+        this._fangAus = l.no;
+        const g = this.gegnerEls.get(s);
+        if (g && g.e) g.e.classList.remove('fangbar');
+      }
+      const h = (view && view.hints) || {};
+      if (h.catch_no !== undefined && (h.catch || []).length) {
+        if (l && h.catch_no < l.no) this._fangAus = undefined;   // neue Partie: Die Nummern beginnen von vorn
+        this._fangLetzt = { seat: h.catch[0], no: h.catch_no };
+      }
     }
     // langes Drücken auf Stapel/Ablage → Kartenhilfe
     _halten(e, f) {
@@ -522,7 +548,7 @@
       const gross = this.gross;
       const kompakt = gross || n >= 7;
       const h = v.hints || {};
-      const fangbar = new Set(h.catch || []);
+      const fangbar = new Set(h.catch_no !== undefined && h.catch_no === this._fangAus ? [] : h.catch || []);
       // offenes Erwischen-Fenster: Mitspieler über Ablage, Strafplakette und Farbanzeige legen (Nutzerbefund 08.10.2026)
       this.gegnerBox.classList.toggle('fangbar', fangbar.size > 0);
       const da = new Set();

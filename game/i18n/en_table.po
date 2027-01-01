@@ -325,6 +325,21 @@ msgstr "Invalid action."
 msgid "Ungültige Spielerzahl."
 msgstr "Invalid number of players."
 
+msgid "Du legst nichts mit ab. Welche Farbe als Nächstes?"
+msgstr "You're discarding nothing extra. Which color next?"
+
+msgid "Nichts ablegen"
+msgstr "Discard nothing"
+
+msgid "Du hast %s schon erwischt."
+msgstr "You already caught %s."
+
+msgid "%s war schneller."
+msgstr "%s was faster."
+
+msgid "%s hat gerade noch „Mau!“ gerufen."
+msgstr "%s called “Mau!” just in time."
+
 msgid "Zu spät – oder es gibt niemanden zu erwischen."
 msgstr "Too late – or there's nobody to catch."
 

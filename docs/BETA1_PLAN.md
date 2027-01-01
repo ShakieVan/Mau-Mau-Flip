@@ -168,7 +168,7 @@ func to_dict() -> Dictionary / static func from_dict(d) -> MauGame   # Speichern
 | `{a:"keep"}` | Gezogene, spielbare Karte behalten; der Zug endet. |
 | `{a:"challenge"}` / `{a:"accept"}` | Anzweifeln oder annehmen, nur der Betroffene nach +2 bzw. Farbjagd im Modus `bluff`. |
 | `{a:"mau"}` | Mau rufen (gültig ab „2 Karten und am Zug“ bis zum Beginn des nächsten Zugs; mit Ablegen-Karten auch mit mehr Karten, wenn eine legbare Karte genau 1 übrig lassen kann, und in der Phase `discard_pick`; im Glücksspiel mit 2 Karten vor dem Setzen). |
-| `{a:"catch", target:<seat>}` | Erwischen. |
+| `{a:"catch", target:<seat>, no:<Fenster>?}` | Erwischen. `no` = `hints.catch_no` der **angezeigten** Sicht (ab 1.7.1, nur da, wenn `hints.catch` nicht leer ist). Damit gilt das Erwischen auch noch, wenn der Nächste schon gehandelt hat, der Knopf auf dem Gerät aber noch zu sehen war; nicht mehr nach „Mau!“ des Vergesslichen, nach seinem nächsten Zug oder wenn jemand schneller war. Ohne `no` wie bis 1.7.0. |
 | `{a:"next_round"}` | Nächste Runde, nur Platz 0 bzw. Gastgeber. |
 | `{a:"stake", card:<id>}` | Glücksspiel: eine beliebige eigene Handkarte verdeckt auf den Einsatz legen (Pflicht vor jedem Druck). |
 | `{a:"press"}` | Glücksspiel: Knopf drücken (erst nach einem `stake`). |

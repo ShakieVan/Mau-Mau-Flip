@@ -2,7 +2,7 @@
 
 ## Stand
 
-Am 04.10.2026 begonnen. Stand 31.12.2026: Release 1.7.0 (31.12.2026, `ShakieVan/Mau-Mau-Flip`), letzte Beta 1.6.22 (31.12.2026, `ShakieVan/Mau-Mau-Flip-Beta`). Godot 4.6.1 mit Compatibility-Renderer. Schwesterprojekt und Vorlage ist Draw2Race (`C:\Users\Shakie\Documents\Programmierung\Draw2Race`).
+Am 04.10.2026 begonnen. Stand 01.01.2027: Release 1.7.0 (31.12.2026, `ShakieVan/Mau-Mau-Flip`), letzte Beta 1.7.1 (01.01.2027, `ShakieVan/Mau-Mau-Flip-Beta`). Godot 4.6.1 mit Compatibility-Renderer. Schwesterprojekt und Vorlage ist Draw2Race (`C:\Users\Shakie\Documents\Programmierung\Draw2Race`).
 
 Wo was steht:
 - **`docs/VERLAUF.md`:** was in welcher Version kam, mit Nutzerbefunden, Einzelentscheidungen im Wortlaut und Gerätetests (stand bis 20.11.2026 hier). **Neue Einträge „Erledigt in Beta …“ kommen dorthin**, nicht hierher. Diese Datei behält nur dauerhafte Entscheidungen, Arbeitsregeln und Offenes.
@@ -68,6 +68,7 @@ Getroffen beim Bau der jeweiligen Version; Wortlaut und Begründung im Verlauf. 
 - **Feier am Partie-Ende:** 5 s Regen über die ganze Breite, dann 5 s Ausrieseln; tagsüber Konfetti, nachts Funkelsterne (App `SparkleShowerFx`, Browser fünfzackig) (1.3.4 bis 1.4.2).
 - **Necken:** Papierkugel jederzeit (auch an Bots), Schnarchen und Wecker nur an den Spieler am Zug ab 10 s, Furzkissen geheim oder mit Namen (Zufallssperre 1–3 min, die Restdauer kennt nur der Leger); das Menü schließt erst nach 15 s ohne Tipp, nicht bei Zugwechsel; „Erwischt!“ als großer roter Buzzer (1.6.3 bis 1.6.10, `docs/module/eastereggs2.md`).
 - **Joker:** keine Farbfelder um die Ablage, immer das Farbrad nach dem Legen (1.6.16). Ablege-Joker: Ablegefarbe durch Antippen einer Handkarte, danach ein Farbrad für die Spielfarbe (1.4.9).
+- **Erwischen:** sichtbar heißt wirksam, ohne künstliche Wartezeit (Nutzer 01.01.2027, `hints.catch_no`, 1.7.1).
 - **Strafziehen:** `penalty_turn = play` bleibt trotz des Befunds „bei +2 bekommt man 3“, dagegen nur Doppeltipp-Schutz (1.6.15).
 - **Kontern:** Regeln und Nutzerentscheidungen in `docs/module/kontern.md` (1.6.11 bis 1.6.16).
 - **Online:** Der Raumcode bleibt nach dem Verlassen für Gastgeber und Gäste (`docs/module/raum_behalten.md`, 1.6.16). Gastgeber-Übergabe: Jeder App-Gast hält den Spielstand (`docs/module/uebergabe.md`, 1.6.1/1.6.2).
@@ -116,6 +117,7 @@ Gesammelt aus dem Verlauf, jeweils mit der Version, in der der Punkt zuletzt als
 - **Draw2Race** hat denselben Updater-Fehler auf Android 9/10 (`Updater.java`, Signaturabfrage), nicht korrigiert (1.6.20). Mau-Mau Flip bis 1.6.19 muss dort einmal von Hand installiert werden.
 - **Nie geprüft:** iPhone als Gast (WLAN, online, Lite), Android 10, das In-App-Update auf Android 9 ab 1.6.20, mobile Daten am Gast (keine SIM), Android 16+ mit Spiel-WLAN und gleichzeitig online bzw. nur mit Mobilfunk (S24, nur nach Absprache).
 - **Nicht am Gerät geprüft** (nur automatisch oder per Kontrollbild): Natur-Überraschungen (1.6.12/1.6.15), verlorene Aktionen beim App-Gast (1.6.16), Abwesenden-„…“, Reaktionsknöpfe im großen Modus und UFO (1.6.17), Glücksspiel-Regler (1.6.19), Kontern-Sonderfälle (1.6.13 bis 1.6.16), Lite im Spiel-WLAN und QR-Scanner nach „lost“ (1.6.2).
+- **Flip-Überraschung und „Erwischt!“ am Handy prüfen** (1.7.1): beides nur am PC getestet; der Nutzerbefund ist nachgestellt, die genaue Tippfolge aber nicht bewiesen.
 - **Nicht gehört:** mehrere Töne nur im Protokoll geprüft (Schnurren, Jubel, Easter Eggs, neuere Reaktionen); Spieltöne nach einem echten Anruf am S24 (1.5.1).
 - **Kleine Fehler (niedrig):** eigene aufsteigende Reaktion startet am S10 teils hinter der Denkblase (1.6.5); `OpponentSeat.add_card` ohne Schutz für das Flugende in einem langen Bild (1.6.17); großer Modus der App: „Du bist dran“ überdeckt die untere Ecke der Ablage (1.2.1); Spiel-WLAN bleibt nach „Lobby schließen“ bzw. Verlassen offen, Dialog „Lobby schließen?“ zählt getrennte Gäste als verbunden (1.4.3); Ladehinweis nachts kurz hell, Gegnerfarben wechseln mit der Platznummer, Dazuholen in Weitergeben/Übung fehlt (1.4.2); HTTP-Fehler- und APK-Hinweisseiten des Gastgebers nur deutsch, Sprachwahl im Browser nicht auf der Startseite (1.2.2).
 - Play-Protect-Warnung (Fahrplan nach Release 1.2.0).

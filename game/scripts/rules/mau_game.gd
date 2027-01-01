@@ -109,6 +109,13 @@ var pending := {}                # offene Strafe {kind, amount, by, victim, colo
 var drawn_id := -1
 var mau_said: Array = []
 var mau_open := -1
+# Erwischen (Beta 1.7.1, Nutzerbefund 01.01.2027: Knopf war 2–3 s da und wirkte nicht): mau_no zählt die Mau-Fenster (hints.catch_no).
+# Handelt der Nächste, ist das Fenster zu, auf den anderen Geräten laufen aber noch Animationen und der Knopf steht da. mau_late merkt sich
+# dieses Fenster {seat, no}: Ein Erwischen mit genau dieser Nummer gilt noch („sichtbar heißt wirksam“), ohne dass das Spiel wartet.
+# Nur die Anzeige eines Geräts kennt die Nummer. mau_hit {no, by} = zuletzt erwischtes Fenster (Meldung „… war schneller“).
+var mau_no := 0
+var mau_late := {}
+var mau_hit := {}
 var turn_started := false
 var place: Array = []            # 0 = spielt noch, sonst Platzierung
 var finished: Array = []         # fertige Plätze in Reihenfolge
@@ -419,6 +426,8 @@ func _remap(map: Array, new_n: int) -> void:
 	dealer = maxi(int(m.call(dealer)), 0)
 	current = int(m.call(current))
 	mau_open = int(m.call(mau_open))
+	mau_late = {}
+	mau_hit = {}
 	if not pending.is_empty():
 		pending.by = int(m.call(int(pending.by)))
 		pending.victim = int(m.call(int(pending.victim)))
@@ -1039,7 +1048,7 @@ func _act_mau(seat: int, ev: Array) -> String:
 		return "„Mau!“ ist in diesen Regeln ausgeschaltet."
 	if not state in PLAY_PHASES:
 		return _phase_reason()
-	if not _can_mau(seat):
+	if not _can_mau(seat) and not _late_window(seat):
 		if mau_said[seat]:
 			return "Du hast schon „Mau!“ gerufen."
 		if seat == current and (hands[seat] as Array).size() == 2 and state in ["turn", "drawn", "challenge"]:
@@ -1052,6 +1061,7 @@ func _act_mau(seat: int, ev: Array) -> String:
 			return "„Mau!“ geht hier nur, wenn nach dem Ablegen genau 1 Karte bleiben kann."
 		return "„Mau!“ geht erst, wenn du mit 2 Karten dran bist."
 	mau_said[seat] = true
+	mau_late = {}
 	if mau_open == seat:
 		mau_open = -1
 	ev.append({"e": "mau", "seat": seat})
@@ -1068,12 +1078,30 @@ func _act_catch(seat: int, action: Dictionary, ev: Array) -> String:
 		return "Ungültige Aktion."
 	if target == seat:
 		return "Dich selbst kannst du nicht erwischen."
-	if target < 0 or target >= players.size() or target != mau_open or mau_said[target]:
+	var no := _int_field(action, "no")
+	if target < 0 or target >= players.size():
 		return "Zu spät – oder es gibt niemanden zu erwischen."
+	var late := no >= 0 and _late_window(target) and int(mau_late.no) == no
+	if (target != mau_open and not late) or mau_said[target]:
+		if no >= 0 and int(mau_hit.get("no", -1)) == no:
+			if int(mau_hit.by) == seat:
+				return _why("Du hast %s schon erwischt.", [_name(target)])
+			return _why("%s war schneller.", [_name(int(mau_hit.by))])
+		if no >= 0 and no == mau_no and mau_said[target]:
+			return _why("%s hat gerade noch „Mau!“ gerufen.", [_name(target)])
+		return "Zu spät – oder es gibt niemanden zu erwischen."
+	mau_hit = {"no": mau_no, "by": seat}
+	mau_late = {}
 	mau_open = -1
 	ev.append({"e": "catch", "seat": seat, "target": target})
 	_mau_penalty(target, ev)
 	return ""
+
+
+# Fenster von seat, das erst die Handlung des Nächsten geschlossen hat (mau_late): noch eine Karte, kein Ruf, selbst nicht wieder dran
+func _late_window(seat: int) -> bool:
+	return not mau_late.is_empty() and int(mau_late.seat) == seat and place[seat] == 0 and not mau_said[seat] \
+		and (hands[seat] as Array).size() == 1
 
 
 func _act_next_round(seat: int, ev: Array) -> String:
@@ -1096,6 +1124,8 @@ func _start(ev: Array) -> void:
 	pending = {}
 	drawn_id = -1
 	mau_open = -1
+	mau_late = {}
+	mau_hit = {}
 	pass_streak = 0
 	seen = {}
 	finished = []
@@ -1275,9 +1305,12 @@ func _begin_turn(ev: Array) -> void:
 	if turn_started:
 		return
 	turn_started = true
+	if int(mau_late.get("seat", -1)) == current:
+		mau_late = {}                    # der Vergessliche ist selbst wieder dran
 	if mau_open >= 0:
 		var t := mau_open
 		mau_open = -1
+		mau_late = {"seat": t, "no": mau_no} if config.mau_call == "catch" and t != current and not mau_said[t] else {}
 		if config.mau_call == "auto" and not mau_said[t] and (hands[t] as Array).size() == 1:
 			_mau_penalty(t, ev)
 
@@ -1389,6 +1422,8 @@ func _after_hand_shrinks(p: int) -> void:
 		mau_said[p] = false
 	elif left == 1 and not mau_said[p] and config.mau_call != "off":
 		mau_open = p
+		mau_no += 1
+		mau_late = {}
 
 
 # Glücksspiel beginnt: geheime Trefferquote 1:q (q gleich wahrscheinlich 1 … gamble_max, Regler 3–10, Nutzer 07.11.2026) aus
@@ -1586,6 +1621,7 @@ func _swap_hands(p: int, ev: Array) -> void:
 	for s in targets:
 		hands[int(targets[s])] = old[s]
 	mau_open = -1
+	mau_late = {}
 	for s in n:
 		mau_said[s] = false
 	var counts: Array = []
@@ -2223,6 +2259,7 @@ func _hints(me: int) -> Dictionary:
 		h.can_mau = _can_mau(me)
 		if config.mau_call == "catch" and mau_open >= 0 and mau_open != me and not mau_said[mau_open]:
 			h.catch = [mau_open]
+			h["catch_no"] = mau_no       # Nummer des Fensters, kommt mit {a:"catch"} als no zurück
 	h.can_next_round = state == "round_over" and me >= 0 and me == host
 	h.text = _hint_text(me, h)
 	return h
@@ -2437,7 +2474,7 @@ func to_dict() -> Dictionary:
 		"seed": str(_seed), "rng_state": str(_rng.state), "round": round_no, "dealer": dealer, "side": side,
 		"faces": Array(faces), "draw": draw_pile.duplicate(), "discard": discard.duplicate(), "hands": hands.duplicate(true),
 		"current": current, "dir": dir, "color": color, "wished": wished, "phase": state, "pending": pending.duplicate(true),
-		"drawn": drawn_id, "mau_said": mau_said.duplicate(), "mau_open": mau_open, "turn_started": turn_started,
+		"drawn": drawn_id, "mau_said": mau_said.duplicate(), "mau_open": mau_open, "mau_no": mau_no, "turn_started": turn_started,
 		"place": place.duplicate(), "finished": finished.duplicate(), "scores": scores.duplicate(),
 		"result": result.duplicate(true), "pass_streak": pass_streak, "seen": _seen_list(),
 		"dlog": _dlog_list(),
@@ -2527,6 +2564,7 @@ static func from_dict(d: Dictionary) -> MauGame:
 	g.drawn_id = int(d.get("drawn", -1))
 	g.mau_said = _bools(d.get("mau_said", []), n, false)
 	g.mau_open = int(d.get("mau_open", -1))
+	g.mau_no = int(d.get("mau_no", 0))
 	g.turn_started = bool(d.get("turn_started", false))
 	g.place = _ints(d.get("place", []))
 	g.place.resize(n)

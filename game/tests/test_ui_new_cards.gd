@@ -571,7 +571,7 @@ func discard_joker_test() -> void:
 	check(not tv.wish_picker.is_open() and g.state == "discard_pick" and str(g.dpick.color) == "" and ts.hand.is_picking()
 		and ts.hand.get_pick().is_empty(), "Ablegen-Joker: kein Farbrad, Joker liegt, noch nichts gewählt (%s)" % g.state)
 	check(tv.discard_cards().back().current_key() == "hell_ablegen_joker", "Ablegen-Joker: Joker liegt auf der Ablage")
-	check(pick.visible and pick.text == "Weiter" and undo.visible, "Ablegen-Joker: „Weiter“ und „Zurücknehmen“ (%s)" % pick.text)
+	check(pick.visible and pick.text == "Nichts ablegen" and undo.visible, "Ablegen-Joker: „Nichts ablegen“ und „Zurücknehmen“ (%s)" % pick.text)
 	check(tv.hint_bar.hint.contains("Tippe auf eine Karte der Farbe"), "Ablegen-Joker: Hinweis zum Antippen (%s)" % tv.hint_bar.hint)
 	var b3 := RulesFixture.card(g, 0, "hell_blau_3")
 	var b4 := RulesFixture.card(g, 0, "hell_blau_4")

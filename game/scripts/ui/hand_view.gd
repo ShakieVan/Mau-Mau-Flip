@@ -99,6 +99,7 @@ var _user_scroll := false               # Schwung stammt vom Nutzer (nur dann Ha
 var _fling_stop := false                # Berührung hat einen laufenden Schwung angehalten: Tipp wählt nichts
 var _focus := -1.0
 var _selected := -1
+var hold_selection := false             # gleich folgt die Ablege-Auswahl: Tipp daneben (z. B. „Mau!“) hebt die Auswahl nicht auf (1.7.1)
 var _deselected_id := -1
 var _deselected_ms := -10000.0
 var _playable := {}
@@ -610,7 +611,12 @@ func set_pick(candidates: Array, open := false) -> void:
 		if not open:
 			_picked[int(raw)] = true
 	if not _pick_cands.is_empty() and _selected != -1:
+		var early := _selected
 		_set_selected(-1)
+		# Beta 1.7.1 (Nutzerbefund 01.01.2027, Flip-Überraschung mit Ablegen-Joker): Karte schon angetippt, während der Stempel noch lief –
+		# der Tipp zählt als Ablegefarbe und geht nicht verloren
+		if open and _pick_cands.has(early) and _order.has(early):
+			_pick_tap(early)
 
 
 func clear_pick() -> void:
@@ -804,7 +810,7 @@ func touch_down(p: Vector2, t_ms := -1.0) -> bool:
 		return true
 	var hit := _card_at(p)
 	if hit == -1 and not layout_rect.has_point(p):
-		if deselect_on_outside and _selected != -1:
+		if deselect_on_outside and not hold_selection and _selected != -1:
 			_set_selected(-1)
 		return false
 	_press_id = hit
